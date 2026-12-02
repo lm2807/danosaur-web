@@ -1,4 +1,4 @@
-// DanOS core: window manager, menu bar, dock, desktop, boot, wallpaper.
+// DanOSaur core: window manager, menu bar, dock, desktop, boot, wallpaper.
 window.DanOS = (() => {
   const $ = (s, r = document) => r.querySelector(s);
 
@@ -19,6 +19,9 @@ window.DanOS = (() => {
     }
     return el;
   }
+
+  // The name, with the "OS" hiding inside it called out.
+  const brand = () => h('span', { class: 'brand', 'aria-label': 'DanOSaur' }, 'Dan', h('b', { class: 'brand-os' }, 'OS'), 'aur');
 
   const store = {
     get(k) { try { return localStorage.getItem(k); } catch { return null; } },
@@ -117,7 +120,7 @@ window.DanOS = (() => {
     setRunning(id, false);
     const top = Object.values(wins).sort((a, b) => b.el.style.zIndex - a.el.style.zIndex)[0];
     if (top) focus(top.id);
-    else { activeId = null; setMenuApp('Finder'); }
+    else { activeId = null; setMenuApp(null); }
   }
 
   function focus(id) {
@@ -229,7 +232,7 @@ window.DanOS = (() => {
   }
 
   // ---------- Dialogs ----------
-  function dialog({ title = 'DanOS', text, html, icon = 'mascot', buttons = ['OK'] }) {
+  function dialog({ title = 'DanOSaur', text, html, icon = 'mascot', buttons = ['OK'] }) {
     return new Promise((resolve) => {
       const prev = document.activeElement;
       const overlay = h('div', { class: 'modal-overlay' });
@@ -252,9 +255,12 @@ window.DanOS = (() => {
   }
 
   // ---------- Menu bar ----------
+  // The app name and File menu only show while a window is open.
   function setMenuApp(name) {
     const el = $('#menu-app');
-    if (el) el.textContent = name;
+    if (el) { el.textContent = name || ''; el.hidden = !name; }
+    const file = $('#menu-file');
+    if (file) file.hidden = !name;
   }
 
   function buildMenubar() {
@@ -263,16 +269,16 @@ window.DanOS = (() => {
     const launchable = order.filter((id) => apps[id].dock || apps[id].desktop);
     const menus = [
       {
-        label: Sprites.img('mascot', 1, ''), aria: 'DanOS menu', cls: 'menu-logo',
+        label: Sprites.img('logo', 1, ''), aria: 'DanOSaur menu', cls: 'menu-logo',
         items: [
-          ['About DanOS', aboutDanOS],
+          ['About DanOSaur', aboutDanOS],
           '-',
           ['Restart…', () => boot()],
           ['Shut Down…', shutdown],
         ],
       },
       {
-        label: 'File',
+        label: 'File', id: 'menu-file',
         items: [
           ['Close Window', () => activeId && close(activeId), 'Esc'],
           '-',
@@ -314,15 +320,16 @@ window.DanOS = (() => {
         }, h('span', {}, label), key ? h('kbd', {}, key) : null));
       }
       const btn = h('button', { 'aria-haspopup': 'true', 'aria-expanded': 'false', 'aria-label': def.aria || null }, def.label);
-      const m = h('div', { class: 'menu ' + (def.cls || '') }, btn, list);
+      const m = h('div', { class: 'menu ' + (def.cls || ''), id: def.id || null }, btn, list);
       btn.addEventListener('click', (e) => {
         e.stopPropagation();
         if (openMenu === m) closeMenus(); else showMenu(m);
       });
       btn.addEventListener('pointerenter', () => { if (openMenu && openMenu !== m) showMenu(m); });
       mb.append(m);
-      if (def.cls === 'menu-logo') mb.append(h('b', { id: 'menu-app', class: 'menu-app' }, 'Finder'));
+      if (def.cls === 'menu-logo') mb.append(h('b', { id: 'menu-app', class: 'menu-app' }));
     }
+    setMenuApp(activeId && wins[activeId]?.def.title);
     document.addEventListener('click', closeMenus);
     document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && openMenu) { closeMenus(); e.stopPropagation(); } }, true);
 
@@ -339,7 +346,7 @@ window.DanOS = (() => {
     mb.append(
       h('div', { class: 'status' },
         soundBtn,
-        h('span', { class: 'status-coffee', title: 'Battery' }, '☕ 100%'),
+        h('span', { id: 'wx-slot' }),
         h('time', { id: 'clock' })),
     );
     const tick = () => {
@@ -348,11 +355,12 @@ window.DanOS = (() => {
     };
     tick();
     setInterval(tick, 10_000);
+    window.Weather?.mount($('#wx-slot'));
   }
 
   function aboutDanOS() {
     dialog({
-      title: 'DanOS 26.12 “Cretaceous”',
+      title: 'DanOSaur 26.12 “Cretaceous”',
       html: '<p>Built with HTML, CSS, a little JavaScript and a lot of dad jokes.</p><p class="muted">© Dan Berman. No dinosaurs were harmed.</p>',
     });
   }
@@ -432,8 +440,8 @@ window.DanOS = (() => {
     const bar = h('i');
     const msg = h('div', { class: 'boot-msg', 'aria-live': 'polite' }, 'Starting up…');
     b.append(
-      h('div', { class: 'boot-logo' }, Sprites.img('mascot', 6, 'DanOS')),
-      h('div', { class: 'boot-title' }, 'DanOS'),
+      h('div', { class: 'boot-logo' }, Sprites.img('mascot', 6, 'DanOSaur')),
+      h('div', { class: 'boot-title' }, brand()),
       h('div', { class: 'progress' }, bar),
       msg,
     );
@@ -510,6 +518,7 @@ window.DanOS = (() => {
   const hex = (s) => [parseInt(s.slice(1, 3), 16), parseInt(s.slice(3, 5), 16), parseInt(s.slice(5, 7), 16)];
   const BAYER = [[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]];
   let twinkle = [];
+  let beaconLights = [];
 
   function drawWallpaper() {
     const cv = $('#wallpaper');
@@ -537,90 +546,470 @@ window.DanOS = (() => {
       for (let x = 0; x < W; x++) put(x, y, dither(x, y, f - i, stops[i], stops[i + 1]));
     }
 
+    // Everything drawn with ground() is terrain; stars must never twinkle over it.
+    const terrain = new Uint8Array(W * H);
+    const ground = (x, y, c) => {
+      if (x < 0 || y < 0 || x >= W || y >= H) return;
+      terrain[y * W + x] = 1;
+      put(x, y, c);
+    };
+    const css = (c) => `rgb(${c[0]},${c[1]},${c[2]})`;
+    const at = (x, y) => { const i = (y * W + x) * 4; return [d[i], d[i + 1], d[i + 2]]; };
+
     // Stars
     twinkle = [];
     const nStars = Math.round((W * H) / 70);
     for (let i = 0; i < nStars; i++) {
       const x = Math.floor(R() * W), y = Math.floor(Math.pow(R(), 1.6) * horizon * 0.9);
       const c = [P.w, P.w, P.g, P.c, P.y][Math.floor(R() * 5)];
+      const sky = at(x, y);
       put(x, y, c);
       if (R() < 0.06) { put(x - 1, y, P.G); put(x + 1, y, P.G); put(x, y - 1, P.G); put(x, y + 1, P.G); }
-      if (R() < 0.08) twinkle.push([x, y]);
+      if (R() < 0.08) twinkle.push([x, y, css(c), css(sky)]);
     }
 
-    // Ringed planet
-    const px = Math.round(W * 0.8), py = Math.round(H * 0.2), pr = Math.max(5, Math.round(Math.min(W, H) * 0.06));
-    const ring = (front) => {
-      for (let a = 0; a < Math.PI * 2; a += 0.004) {
-        const rx = pr * 1.9, ry = pr * 0.45;
-        const x = Math.round(px + Math.cos(a) * rx), y = Math.round(py + Math.sin(a) * ry - Math.cos(a) * pr * 0.25);
-        if ((Math.sin(a) > 0) === front) { put(x, y, P.g); put(x, y + 1, P.G); }
+    const hashS = (x, y) => { let t = Math.imul(x * 374761393 + y * 668265263, 1274126177); t ^= t >>> 13; return ((t >>> 0) % 1000) / 1000; };
+    const unit = Math.min(W, H);
+
+    // A distant spiral galaxy: two loose arms, tilted, kept faint.
+    {
+      const gx = Math.round(W * 0.8), gy = Math.round(H * 0.2);
+      const a = Math.max(9, Math.round(unit * 0.09)); // disk radius
+      const tilt = 0.5, th = -0.5, cs = Math.cos(th), sn = Math.sin(th);
+      const levels = [null, P.d, P.G, P.g, P.w];
+      const R2 = a + 2;
+      for (let y = -R2; y <= R2; y++)
+        for (let x = -R2; x <= R2; x++) {
+          const u = (x * cs + y * sn) / a, v = (-x * sn + y * cs) / (a * tilt); // face-on coords
+          const r = Math.hypot(u, v);
+          if (r > 1.15) continue;
+          const phi = Math.atan2(v, u);
+          const arm = Math.max(0, Math.cos(2 * (phi - 2.6 * Math.log(r + 0.05)))) ** 2;
+          let I = Math.exp(-r * 2.6) * (0.35 + 0.9 * arm) + 0.9 * Math.exp(-((r / 0.13) ** 2));
+          if (I > 0.3) I *= 0.9 + 0.2 * hashS(gx + x, gy + y);
+          if (I < 0.14) continue;
+          const X = gx + x, Y = gy + y;
+          if (X < 0 || Y < 0 || X >= W || Y >= H) continue;
+          const t = Math.min(3.999, (I - 0.14) / 0.3);
+          const i = Math.floor(t);
+          ground(X, Y, dither(X, Y, t - i, levels[i] || at(X, Y), levels[i + 1]));
+        }
+    }
+
+    // The Moon: a waning gibbous with its maria, a few bright craters (Tycho
+    // with rays, Copernicus, Kepler), a soft terminator and a faint halo.
+    {
+      const mx = Math.round(W * 0.14), my = Math.round(H * 0.17);
+      const mr = Math.max(7, Math.round(unit * 0.075));
+      const MARIA = [ // [x, y, rx, ry, depth] in moon radii, north up
+        [-0.3, -0.38, 0.3, 0.24, 1], // Imbrium
+        [0.14, -0.38, 0.18, 0.17, 1], // Serenitatis
+        [0.32, -0.06, 0.22, 0.2, 1], // Tranquillitatis
+        [0.64, -0.26, 0.12, 0.11, 1.1], // Crisium
+        [0.56, 0.14, 0.12, 0.17, 0.8], // Fecunditatis
+        [0.38, 0.28, 0.09, 0.09, 0.8], // Nectaris
+        [-0.15, 0.32, 0.2, 0.14, 0.8], // Nubium
+        [-0.6, 0.02, 0.24, 0.42, 0.9], // Procellarum
+        [-0.06, -0.68, 0.45, 0.07, 0.7], // Frigoris
+        [-0.36, 0.48, 0.12, 0.08, 0.7], // Humorum
+      ];
+      const BRIGHT = [[-0.1, 0.74], [-0.3, -0.06], [-0.6, -0.04], [-0.66, -0.3]]; // Tycho, Copernicus, Kepler, Aristarchus
+      const CR = rng(42);
+      const craters = Array.from({ length: Math.round(mr * 0.7) }, () => {
+        const ang = CR() * Math.PI * 2, rad = Math.sqrt(CR()) * 0.85;
+        return [Math.round(Math.cos(ang) * rad * mr), Math.round(Math.sin(ang) * rad * mr)];
+      });
+      const MR = Math.ceil(mr * 1.6); // integer bounds: pixel coords must stay whole
+      for (let y = -MR; y <= MR; y++)
+        for (let x = -MR; x <= MR; x++) {
+          const X = mx + x, Y = my + y;
+          if (X < 0 || Y < 0 || X >= W || Y >= H) continue;
+          const rho = Math.hypot(x, y) / mr;
+          if (rho > 1.55) continue;
+          if (rho > 1) { // halo
+            const t = ((1.4 - rho) / 0.4) ** 2 * 0.4;
+            if (rho < 1.4 && t > 0.04) ground(X, Y, dither(X, Y, t, at(X, Y), P.n));
+            continue;
+          }
+          const nx = x / mr, ny = y / mr;
+          const term = 0.72 * Math.sqrt(Math.max(0, 1 - ny * ny)); // shadow beyond this, on the right
+          if (nx > term + 0.06) { ground(X, Y, dither(X, Y, 0.12, P.d, P.n)); continue; } // earthshine
+          const mare = MARIA.reduce((m, [cx, cy, rx, ry, k]) => Math.max(m, k * (1 - ((nx - cx) / rx) ** 2 - ((ny - cy) / ry) ** 2)), 0);
+          let c = mare > 0.7 ? dither(X, Y, 0.4, P.g, P.G) : mare > 0.25 ? P.g : mare > 0.05 ? dither(X, Y, 0.5, P.w, P.g) : P.w;
+          if (mare <= 0.05 && rho > 0.88) c = dither(X, Y, (rho - 0.88) * 5, P.w, P.g); // limb darkening
+          if (nx > term - 0.06) c = dither(X, Y, 0.5, c, P.G); // ragged terminator
+          ground(X, Y, c);
+        }
+      for (const [cx, cy] of craters) {
+        const nx = cx / mr;
+        if (nx > 0.72 * Math.sqrt(1 - (cy / mr) ** 2) - 0.1) continue;
+        ground(mx + cx, my + cy, P.G); // pit in shadow, lit rim on the sun side
+        ground(mx + cx - 1, my + cy, P.w);
+      }
+      for (const [bx, by] of BRIGHT) ground(mx + Math.round(bx * mr), my + Math.round(by * mr), P.w);
+      // Tycho's rays
+      const tx = Math.round(-0.1 * mr), ty = Math.round(0.74 * mr);
+      for (const ang of [-2.2, -1.6, -1.0, 0.4, 2.6]) {
+        for (let k = 2; k < mr * 0.55; k++) {
+          const rx = mx + tx + Math.round(Math.cos(ang) * k), ry = my + ty + Math.round(Math.sin(ang) * k);
+          if (Math.hypot(rx - mx, ry - my) > mr - 1 || hashS(rx, ry) < 0.35) continue;
+          ground(rx, ry, P.w);
+        }
+      }
+    }
+
+    // Mt. Hood as seen from Portland. Horizontal offsets are in units of the
+    // peak height, so the proportions hold on any screen shape. Left (north):
+    // the Barrett Spur shoulder. Right (south): Illumination Rock's nub.
+    const peakH = Math.round(Math.min(H * 0.42, W * 0.2));
+    const peakX = Math.round(W * 0.66);
+    const LEFT = [[-2.2, 0], [-1.7, 0.12], [-1.3, 0.27], [-1.05, 0.4], [-0.9, 0.47], [-0.78, 0.5],
+      [-0.66, 0.51], [-0.55, 0.58], [-0.38, 0.72], [-0.2, 0.87], [-0.07, 0.97], [0, 1]];
+    const RIGHT = [[0, 1], [0.06, 0.97], [0.18, 0.87], [0.34, 0.74], [0.5, 0.62], [0.66, 0.52],
+      [0.74, 0.49], [0.8, 0.51], [0.85, 0.5], [0.9, 0.45], [1.15, 0.33], [1.5, 0.18], [1.9, 0.06], [2.2, 0]];
+    const profile = (u) => {
+      const pts = u < 0 ? LEFT : RIGHT;
+      if (u <= pts[0][0] && u < 0) return 0;
+      if (u >= pts[pts.length - 1][0] && u > 0) return 0;
+      for (let i = 0; i < pts.length - 1; i++) {
+        const [x0, y0] = pts[i], [x1, y1] = pts[i + 1];
+        if (u >= x0 && u <= x1) return y0 + ((u - x0) / (x1 - x0)) * (y1 - y0);
+      }
+      return 0;
+    };
+    const bump = (u, c, w) => Math.max(0, 1 - Math.abs(u - c) / w);
+    const FOREST_SHADE = hex('#232e60'); // a hair darker than the forest navy
+    const GLACIERS = [[-1.0, 0.16], [-0.45, 0.14], [0.12, 0.12], [0.6, 0.16]]; // tongues of snow reaching lower
+    // Dark rock ridges within the snowfield. Each has its own length, width and
+    // meander; the short ones read as spurs between the main ridges.
+    const RIBS = [
+      { c: -0.55, lo: 0.47, hi: 0.86, w: 0.05, k: 1 },
+      { c: -0.12, lo: 0.44, hi: 0.9, w: 0.042, k: 2 },
+      { c: 0.42, lo: 0.53, hi: 0.83, w: 0.055, k: 3 },
+      { c: -0.33, lo: 0.6, hi: 0.73, w: 0.028, k: 4 },
+      { c: 0.16, lo: 0.66, hi: 0.79, w: 0.024, k: 5 },
+      { c: 0.68, lo: 0.5, hi: 0.62, w: 0.03, k: 6 },
+    ];
+    const J = rng(7);
+    const ph = [J() * 6, J() * 6, J() * 6];
+    const noise = (x) => 0.025 * Math.sin(x * 0.31 + ph[0]) + 0.015 * Math.sin(x * 0.83 + ph[1]) + 0.01 * Math.sin(x * 1.9 + ph[2]);
+    const hash = (x, y) => { let t = Math.imul(x * 374761393 + y * 668265263, 1274126177); t ^= t >>> 13; return ((t >>> 0) % 1000) / 1000; };
+    for (let x = 0; x < W; x++) {
+      const u = (x - peakX) / peakH;
+      const p = profile(u);
+      if (p <= 0) continue;
+      const top = Math.round(horizon - peakH * p);
+      const snowline = 0.44 + noise(x) - GLACIERS.reduce((a, [c, w]) => a + 0.2 * bump(u, c, w), 0);
+      // Forest edge: a smooth, wandering line with the odd 1px tree tip.
+      const tip = hash(x, 7) < 0.25 && hash(x - 1, 7) >= 0.25 ? 1 : 0;
+      const treeline = 0.24 + 0.05 * Math.sin(x * 0.11 + ph[0]) + 0.025 * Math.sin(x * 0.29 + ph[1]) + tip / peakH;
+      for (let y = Math.max(0, top); y < horizon + 4; y++) {
+        const hgt = (horizon - y) / peakH; // 0 at the base, 1 at the summit
+        const lit = u < 0.03 + (1 - hgt) * 0.12 + 0.025 * Math.sin(hgt * 23); // moonlight from the west
+        const r = u / (1 - hgt + 0.15);
+        // Ribs wander, swell and pinch, taper at both ends, and have ragged edges.
+        const pxR = 1 / (peakH * (1 - hgt + 0.15)); // one pixel, in rib units
+        const onRib = RIBS.some(({ c, lo, hi, w, k }) => {
+          const t = (hgt - lo) / (hi - lo);
+          if (t <= 0 || t >= 1) return false;
+          const mid = c + 0.07 * Math.sin(t * 4.4 + k * 1.7) + 0.03 * Math.sin(t * 11 + k * 3.1);
+          const taper = Math.pow(Math.sin(t * Math.PI), 0.8);
+          const width = Math.max(w * taper * (0.75 + 0.3 * Math.sin(t * 8 + k * 2.3)), 0.55 * pxR * Math.min(1, taper * 3));
+          const off = r - mid;
+          // Soft wobble along each edge, plus the odd one-pixel notch.
+          const side = off < 0 ? 0 : 1;
+          const edge = pxR * (0.45 * Math.sin(y * 0.9 + k * 5 + side * 2) + (hash(k * 13 + side * 7, y) < 0.12 ? 0.8 : 0));
+          return Math.abs(off) < width + edge;
+        });
+        let c;
+        if (hgt > snowline && !onRib) c = lit ? P.w : P.g;
+        else if (hgt > treeline) c = lit ? P.G : P.d; // exposed rock
+        else c = hash(x, y) < 0.07 ? FOREST_SHADE : P.n; // forested lower slopes, lightly textured
+        ground(x, y, c);
+      }
+    }
+
+    // Foothills in front of the mountain's base
+    const ridgeBack = (x) => Math.round(horizon - (Math.sin(x * 0.05) * 3 + Math.sin(x * 0.013 + 1) * 6 + 8));
+    for (let x = 0; x < W; x++) {
+      const top = ridgeBack(x);
+      for (let y = Math.max(0, top); y < H; y++) ground(x, y, P.d);
+    }
+
+    // Back tree line: pines behind the city, in front of the foothills.
+    const forestY = (x) => Math.round(H * 0.9 + Math.sin(x * 0.04) * 3 + Math.sin(x * 0.11) * 1.5);
+    const midY = (x) => forestY(x) - 9 + Math.round(Math.sin(x * 0.07 + 2) * 2);
+    for (let x = 0; x < W; x++) for (let y = midY(x); y < H; y++) ground(x, y, P.d);
+    const BT = rng(99);
+    for (let x = 1; x < W; x += 2 + Math.floor(BT() * 3)) {
+      const base = midY(x), th = 4 + Math.floor(BT() * 7);
+      for (let i = 0; i < th; i++) {
+        const hw = Math.floor((i / th) * (th / 3.4)) + (i % 3 === 0 ? 1 : 0);
+        for (let k = -hw; k <= hw; k++) ground(x + k, base - th + i, P.d);
+      }
+    }
+
+    // Portland skyline. Unit = height of the tallest tower.
+    const U = Math.max(24, Math.round(peakH * 0.8));
+    const cityBase = Math.round(H * 0.9) - 2;
+    const cityX = W * 0.6 - peakH * 1.05; // offset left of the mountain
+    const tower = (dx, w, h, color, top) => ({ x: Math.round(cityX + dx * U), w: Math.max(3, Math.round(w * U)), h: Math.round(h * U), color, top });
+    const SKYLINE = [
+      tower(-1.74, 0.4, 0.14, P.h, 'stag'), // White Stag building (sign drawn below)
+      tower(-1.32, 0.2, 0.46, P.d),
+      tower(-1.14, 0.22, 0.62, P.d, 'round'), // PacWest Center
+      tower(-0.92, 0.2, 0.74, P.G, 'fox'), // Fox Tower
+      tower(-0.74, 0.18, 0.5, P.n),
+      tower(-0.58, 0.2, 0.76, P.t), // Park Avenue West
+      tower(-0.16, 0.22, 0.97, P.G, 'antenna'), // Wells Fargo Center
+      tower(0.08, 0.24, 0.95, P.r, 'pink'), // Big Pink
+      tower(0.34, 0.18, 0.66, P.G, 'barrel'), // 1000 Broadway
+      tower(0.52, 0.2, 0.52, P.d),
+      tower(0.7, 0.16, 0.42, P.n),
+      tower(-0.42, 0.27, 0.8, P.h, 'koin'), // KOIN Tower (drawn last: it sits in front)
+    ];
+    // KOIN Tower: a wide brick base with stepped shoulders and ribbon windows,
+    // a narrower shaft with punched windows and a gray cornice, then a steep
+    // truncated metal pyramid with a small drum and antenna.
+    const drawKoin = (b) => {
+      const w = b.w % 2 ? b.w : b.w + 1;
+      const top = cityBase - b.h;
+      const roofH = Math.round(b.h * 0.18), upperH = Math.round(b.h * 0.32);
+      const shaftTop = top + roofH, baseTop = shaftTop + upperH;
+      const upIn = Math.round(w * 0.14), roofIn = Math.round(w * 0.21);
+      const mid = (w - 1) / 2;
+      for (let y = baseTop; y < cityBase + 4; y++) {
+        const yy = y - baseTop;
+        const cut = yy === 0 ? 2 : yy === 1 ? 1 : 0; // stepped shoulders
+        for (let xx = cut; xx < w - cut; xx++) {
+          let c = P.h;
+          if (yy % 2 === 1 && xx > 0 && xx < w - 1) c = hash(b.x + xx, y) < 0.3 ? P.y : P.k; // ribbon windows
+          if (xx === w - 1 - cut && c === P.h) c = P.d;
+          ground(b.x + xx, y, c);
+        }
+      }
+      for (let y = shaftTop; y < baseTop; y++) {
+        const yy = y - shaftTop;
+        for (let xx = upIn; xx < w - upIn; xx++) {
+          let c = P.h;
+          if (yy === 0) c = P.g; // cornice
+          else if (yy % 2 === 0 && (xx - upIn) % 2 === 1 && xx < w - upIn - 1) c = hash(b.x + xx, y) < 0.35 ? P.y : P.k;
+          if (xx === w - upIn - 1 && c === P.h) c = P.d;
+          ground(b.x + xx, y, c);
+        }
+      }
+      // Muted steel blue: reads against the gray mountain without glowing.
+      const ROOF = { edge: hex('#6a8fd4'), lit: hex('#34508c'), shade: hex('#222d58') };
+      const half0 = mid - roofIn;
+      for (let yy = 0; yy < roofH; yy++) {
+        const y = shaftTop - 1 - yy;
+        const hw = Math.max(1, Math.round(half0 - (yy * (half0 - 1)) / Math.max(1, roofH - 1)));
+        for (let k = -hw; k <= hw; k++) ground(b.x + mid + k, y, k === -hw ? ROOF.edge : k <= 0 ? ROOF.lit : ROOF.shade); // steel-blue roof
+      }
+      const tipY = shaftTop - roofH;
+      ground(b.x + mid, tipY, ROOF.lit); // drum
+      for (let i = 1; i <= Math.max(2, Math.round(U * 0.05)); i++) ground(b.x + mid, tipY - i, P.g); // antenna
+    };
+
+    // Wells Fargo Center: light stone piers between narrow dark window
+    // columns (strong vertical stripes), a solid border framing each face,
+    // and a broadcast antenna on the roof. West face lit, east face shaded.
+    const WELLS_STONE = hex('#7d96ab'); // dusk-muted pale stone
+    const drawWells = (b) => {
+      const top = cityBase - b.h;
+      const eastFrom = Math.round(b.w * 0.68); // corner between the two faces
+      for (let xx = 0; xx < b.w; xx++) {
+        const east = xx >= eastFrom;
+        const pier = east ? P.G : WELLS_STONE, gap = east ? P.k : P.d;
+        const lx = east ? xx - eastFrom : xx; // position within its face
+        const fw = east ? b.w - eastFrom : eastFrom; // face width
+        for (let yy = 0; yy < b.h + 4; yy++) {
+          const y = top + yy;
+          const border = yy <= 1 || lx === 0 || lx === fw - 1;
+          let c = border ? pier : lx % 2 === 1 ? pier : gap;
+          if (c === gap && yy > 2 && hash(b.x + xx, y) < 0.12) c = P.y; // a few lit windows
+          ground(b.x + xx, y, c);
+        }
       }
     };
-    ring(false);
-    for (let y = -pr; y <= pr; y++)
-      for (let x = -pr; x <= pr; x++) {
-        if (x * x + y * y > pr * pr) continue;
-        const shade = (x + y) / (pr * 2) + 0.5;
-        const X = px + x, Y = py + y;
-        const band = Math.floor((y + pr) / Math.max(2, pr / 3)) % 2 ? P.o : P.y;
-        put(X, Y, shade > 0.78 ? dither(X, Y, (shade - 0.78) * 4, P.r, P.p) : shade < 0.25 ? dither(X, Y, shade * 4, P.w, band) : band);
+
+    const beacons = [];
+    let stagAt = null;
+    for (const b of SKYLINE) {
+      if (b.top === 'koin') { drawKoin(b); continue; }
+      if (b.top === 'antenna') {
+        drawWells(b);
+        const top = cityBase - b.h, cx = b.x + Math.floor((b.w - 1) / 2);
+        const ah = Math.round(U * 0.14);
+        for (let i = 1; i <= ah; i++) ground(cx, top - i, P.g);
+        beacons.push([cx, top - ah - 1]);
+        continue;
       }
-    ring(true);
-
-    // Crescent moon
-    const mx = Math.round(W * 0.14), my = Math.round(H * 0.16), mr = Math.max(3, Math.round(pr * 0.55));
-    for (let y = -mr; y <= mr; y++)
-      for (let x = -mr; x <= mr; x++)
-        if (x * x + y * y <= mr * mr && (x - mr * 0.6) ** 2 + (y + mr * 0.2) ** 2 > mr * mr * 0.8) put(mx + x, my + y, P.w);
-
-    // A familiar snowy volcano (hi, Mt. Hood) + rolling ridges.
-    const peakX = W * 0.6, peakH = H * 0.36, spread = W * 0.24;
-    const ridgeBack = (x) => horizon - (Math.sin(x * 0.05) * 3 + Math.sin(x * 0.013 + 1) * 6 + 8);
-    for (let x = 0; x < W; x++) {
-      const dx = Math.abs(x - peakX) / spread;
-      const jag = Math.sin(x * 0.9) * 0.6 + Math.sin(x * 2.3) * 0.4;
-      const mtn = dx < 1 ? horizon - peakH * Math.pow(1 - dx, 1.5) + jag : H;
-      const top = Math.min(mtn, ridgeBack(x));
-      for (let y = Math.max(0, Math.floor(top)); y < H; y++) {
-        const isMtn = mtn <= ridgeBack(x) && y < ridgeBack(x);
-        const heightAbove = horizon - y;
-        let c;
-        if (isMtn && heightAbove > peakH * 0.52 + Math.sin(x * 1.7) * 2.5) {
-          c = x < peakX ? P.w : dither(x, y, 0.5, P.g, P.w);
-        } else if (isMtn) {
-          c = x < peakX ? dither(x, y, 0.35, P.d, P.G) : P.d;
-        } else {
-          c = dither(x, y, Math.min(1, (y - top) / 12), P.d, P.n);
+      const top = cityBase - b.h;
+      const mid = (b.w - 1) / 2;
+      const roof = b.top === 'barrel' ? Math.ceil(b.w / 2)
+        : b.top === 'fox' ? Math.round(U * 0.12) : 0;
+      for (let xx = 0; xx < b.w; xx++) {
+        for (let yy = 0; yy < b.h + 4; yy++) {
+          const x = b.x + xx, y = top + yy;
+          let c = b.color;
+          let inset = 0;
+          if (b.top === 'round' && yy < 2 && (xx < 2 - yy || xx > b.w - 3 + yy)) continue;
+          if (b.top === 'fox' && yy < Math.round(roof * (1 - xx / (b.w - 1)) ** 2)) continue;
+          if (b.top === 'barrel' && yy < roof && (xx - mid) ** 2 + (roof - yy) ** 2 > (b.w / 2) ** 2) continue;
+          if (b.top === 'pink' && yy === 0 && (xx < 1 || xx > b.w - 2)) continue;
+          // Lit windows on the body
+          const body = c === b.color && yy > roof + 1 && xx > inset && xx < b.w - 1 - inset;
+          if (body && xx % 2 === 1 && yy % 3 === 1) c = hash(x, y) < 0.32 ? (hash(y, x) < 0.85 ? P.y : P.w) : P.k;
+          if (xx === b.w - 1 - inset && c === b.color) c = b.color === P.d || b.color === P.n ? P.k : P.d; // shaded east edge
+          ground(x, y, c);
         }
-        put(x, y, c);
       }
+      const cx = b.x + Math.floor(mid);
+      if (b.top === 'antenna') {
+        const ah = Math.round(U * 0.14);
+        for (let i = 1; i <= ah; i++) ground(cx, top - i, P.g);
+        beacons.push([cx, top - ah - 1]);
+      }
+      if (b.top === 'pink') beacons.push([cx, top - 1]);
+      if (b.top === 'stag') stagAt = [cx, top];
     }
 
+    // Oregon Convention Center (east bank): a low cream drum with a band of
+    // lit windows. Each of its two spires is a wide green-glass pyramid on the
+    // roof, a narrow lattice tower with a setback, a small cap and a needle.
+    const occX = Math.round(cityX + 0.9 * U), occW = Math.round(0.58 * U);
+    const occH = Math.max(4, Math.round(0.09 * U));
+    const occTop = cityBase - 5 - occH;
+    for (let xx = 0; xx < occW; xx++) {
+      // slight curve to the roofline: the drum bulges toward the viewer
+      const sag = Math.round(1.5 * Math.cos((Math.PI * (xx - occW / 2)) / occW));
+      for (let y = occTop - sag; y < cityBase + 4; y++) {
+        const yy = y - (occTop - sag);
+        let c = P.d; // cream walls, in dusk shadow
+        if (yy === 0) c = P.G; // roof edge
+        else if (yy === 1) c = P.g; // fascia
+        else if (yy >= 3 && yy <= 4) c = xx % 3 === 2 || hash(occX + xx, y) < 0.35 ? P.d : P.o; // band of warm windows
+        else if (yy > 4) c = P.d;
+        if (xx === occW - 1 && c === P.G) c = P.d;
+        ground(occX + xx, y, c);
+      }
+    }
+    for (const f of [0.2, 0.78]) {
+      const sx = occX + Math.round(occW * f);
+      const roofY = occTop - 1;
+      const pyrH = Math.max(4, Math.round(U * 0.09)); // wide pyramid
+      const towH = Math.max(7, Math.round(U * 0.21)); // lattice tower
+      const tw = Math.max(2, Math.round(U * 0.04)); // tower half-width
+      const needle = Math.max(3, Math.round(U * 0.1));
+      // Pyramid: glowing edges, west face catching light, lattice texture
+      for (let yy = 0; yy < pyrH; yy++) {
+        const hw = Math.round(((yy + 1) / pyrH) * pyrH * 1.15);
+        for (let k = -hw; k <= hw; k++) {
+          let c;
+          if (Math.abs(k) === hw || yy === 0) c = k < 0 ? P.e : P.t; // west edges catch the last light
+          else if (k < 0) c = (k + yy) % 3 === 0 ? P.d : P.t;
+          else c = (k - yy) % 3 === 0 ? P.t : P.d;
+          ground(sx + k, roofY - pyrH + 1 + yy, c);
+        }
+      }
+      // Tower rising from the pyramid's apex, with a setback about 60% up
+      const towBase = roofY - pyrH;
+      for (let yy = 0; yy < towH; yy++) {
+        const hw = yy < towH * 0.4 ? tw - 1 : tw;
+        const y = towBase - towH + 1 + yy;
+        for (let k = -hw; k <= hw; k++) {
+          const c = k === -hw ? P.e : k === hw ? P.d : y % 2 ? P.t : P.d;
+          ground(sx + k, y, c);
+        }
+      }
+      // Small pyramid cap and needle
+      const capY = towBase - towH;
+      for (let i = 0; i < tw; i++) for (let k = -(tw - 1 - i); k <= tw - 1 - i; k++) ground(sx + k, capY - i, P.e);
+      for (let i = 0; i < needle; i++) ground(sx, capY - tw - i, P.G);
+    }
+
+    // The White Stag sign, PDX edition: an Oregon-shaped board lined with
+    // bulbs, red neon letters, and the white stag leaping off the top-right.
+    if (stagAt) {
+      const bw = 22, bh = 16; // about Oregon's 1.4:1 proportions
+      const sx = Math.round(stagAt[0] - bw / 2), legs = 3;
+      const by = stagAt[1] - legs - bh; // board top
+      // Oregon, simplified: the Columbia River dips the northern border
+      // between Astoria and Umatilla; the coast bulges out at Cape Blanco;
+      // the Snake River bows inward along the upper east side; the southern
+      // border is straight.
+      const top = (xx) => { const f = xx / (bw - 1); return f < 0.6 ? Math.round(2.6 * Math.sin((Math.PI * f) / 0.6)) : 0; };
+      const left = (yy) => (yy >= 10 && yy <= 12 ? 0 : 1);
+      const right = (yy) => bw - 1 - (yy >= 2 && yy <= 8 ? Math.round(2 * Math.sin((Math.PI * (yy - 1)) / 8)) : 0) - (yy > 8 ? 1 : 0);
+      const inside = (xx, yy) => yy < bh && xx >= left(yy) && xx <= right(yy) && yy >= top(xx);
+      for (let yy = 0; yy < bh; yy++) {
+        for (let xx = 0; xx < bw; xx++) {
+          if (!inside(xx, yy)) continue;
+          const edge = !inside(xx - 1, yy) || !inside(xx + 1, yy) || !inside(xx, yy - 1) || !inside(xx, yy + 1);
+          ground(sx + xx, by + yy, edge ? ((xx + yy) % 2 ? P.y : P.o) : P.k);
+        }
+      }
+      const GLYPHS = {
+        P: ['###.', '#..#', '#..#', '###.', '#...', '#...'],
+        D: ['###.', '#..#', '#..#', '#..#', '#..#', '###.'],
+        X: ['#...#', '.#.#.', '..#..', '..#..', '.#.#.', '#...#'],
+      };
+      [...'PDX'].forEach((ch, i) => GLYPHS[ch].forEach((row, yy) => [...row].forEach((px, xx) => {
+        if (px === '#') ground(sx + 3 + i * 5 + xx, by + 6 + yy, P.r);
+      })));
+      // Steel legs down to the roof
+      for (let i = 0; i < legs; i++) for (const lx of [4, bw - 6]) ground(sx + lx, by + bh + i, P.G);
+      // The stag, leaping up and to the right off the board's top-right corner
+      const STAG = [
+        '..........w..w',
+        '..........w.w.',
+        '...........ww.',
+        '...........www',
+        '..........ww..',
+        '........wwww..',
+        '......wwwwww.w',
+        '....wwwwww..w.',
+        'w.wwwwww......',
+        '.www..........',
+        'w..w..........',
+        'w...w.........',
+      ];
+      const stx = sx + bw - 9, sty = by - STAG.length + 1;
+      STAG.forEach((row, yy) => [...row].forEach((ch, xx) => { if (ch === 'w') ground(stx + xx, sty + yy, P.w); }));
+    }
+
+    beaconLights = beacons.map(([x, y]) => [x, y, css(P.r), css(at(x, y))]);
+
     // Foreground forest silhouette
-    const forestY = (x) => Math.round(H * 0.9 + Math.sin(x * 0.04) * 3 + Math.sin(x * 0.11) * 1.5);
-    for (let x = 0; x < W; x++) for (let y = forestY(x); y < H; y++) put(x, y, P.k);
+    for (let x = 0; x < W; x++) for (let y = forestY(x); y < H; y++) ground(x, y, P.k);
     const T = rng(42);
     for (let x = 2; x < W; x += 2 + Math.floor(T() * 4)) {
       const base = forestY(x), th = 6 + Math.floor(T() * 10);
       for (let i = 0; i < th; i++) {
-        const half = Math.floor((i / th) * (th / 3.2)) + (i % 3 === 0 ? 1 : 0);
-        for (let k = -half; k <= half; k++) put(x + k, base - th + i, P.k);
+        const hw = Math.floor((i / th) * (th / 3.2)) + (i % 3 === 0 ? 1 : 0);
+        for (let k = -hw; k <= hw; k++) ground(x + k, base - th + i, P.k);
       }
     }
+
+    // Stars hidden behind terrain don't twinkle.
+    twinkle = twinkle.filter(([x, y]) => !terrain[y * W + x]);
 
     ctx.putImageData(im, 0, 0);
   }
 
+  let beaconOn = true;
   function startTwinkle() {
     if (reduced()) return;
     const cv = $('#wallpaper');
     const ctx = cv.getContext('2d');
     setInterval(() => {
-      for (const [x, y] of twinkle) {
+      beaconOn = !beaconOn;
+      for (const [x, y, red, sky] of beaconLights) { ctx.fillStyle = beaconOn ? red : sky; ctx.fillRect(x, y, 1, 1); }
+      for (const [x, y, star, sky] of twinkle) {
         const r = Math.random();
-        if (r < 0.15) ctx.fillStyle = Sprites.PAL.k;
-        else if (r < 0.3) ctx.fillStyle = Sprites.PAL.w;
+        if (r < 0.15) ctx.fillStyle = sky;
+        else if (r < 0.3) ctx.fillStyle = star;
         else continue;
         ctx.fillRect(x, y, 1, 1);
       }
@@ -629,8 +1018,6 @@ window.DanOS = (() => {
 
   // ---------- Start ----------
   function start() {
-    const fav = $('#favicon');
-    if (fav) fav.href = Sprites.url('dino');
     buildMenubar();
     buildDock();
     buildDesktop();
@@ -647,7 +1034,7 @@ window.DanOS = (() => {
     });
 
     const params = new URLSearchParams(location.search);
-    const hashApp = location.hash.slice(1);
+    const hashApp = ({ dinorun: 'blaster' })[location.hash.slice(1)] || location.hash.slice(1); // old link
     if (apps[hashApp]) {
       $('#boot').hidden = true;
       open(hashApp);
@@ -660,7 +1047,7 @@ window.DanOS = (() => {
   }
 
   return {
-    h, register, open, close, focus, dialog, pixelPortrait, isMobile, store, state, start,
+    h, brand, register, open, close, focus, dialog, pixelPortrait, isMobile, store, state, start,
     get activeId() { return activeId; },
     get wins() { return wins; },
     get apps() { return apps; },

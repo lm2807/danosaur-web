@@ -1,4 +1,4 @@
-// DanOS sprites — hand-drawn pixel art as character grids.
+// DanOSaur sprites — hand-drawn pixel art as character grids.
 // Each char is a palette color; '.' is transparent. Black outlines are added
 // automatically around filled shapes, so the grids only describe fills.
 window.Sprites = (() => {
@@ -34,7 +34,187 @@ window.Sprites = (() => {
     '..eeeeeeeeeee.......',
   ];
 
-  // Little runner dino (two frames) for Dino Run + desktop icon.
+  // The danosaur.com logo (ringed T-rex in cap and shades), for the menu bar.
+  // Drawn flat: the ring is its own outline.
+  D.logo = [
+    '.........kkkkkkkk.........',
+    '.......kkkkkkkkkkkk.......',
+    '.....kkkkkwwwwwwkkkkk.....',
+    '....kkkwwwwwwwwwwwwkkk....',
+    '...kkkwkwwwwwwwwwwwwkkk...',
+    '..kkkwwkkkkkwwwwkwwwwkkk..',
+    '..kkwwwkkkkkkkkkkwwwwwkk..',
+    '.kkwwwkkkkkkkkkkwwwwwwwkk.',
+    '.kkwwwkkkkkkkwwkkwwwkwwkk.',
+    'kkwwwwkkkkwwwkwkkkkkkwwwkk',
+    'kkwwwwkkwwkkkkwkkkkkkwwwkk',
+    'kkwwwwkwkkkkkkkkkkkkkkwwkk',
+    'kkwwwwkkkwkkkkkkkkkkkkwwkk',
+    'kkwwwwkkkwkwkwkwkwkwkwwwkk',
+    'kkwwwwkkkkwkwkwkwkwkwwwwkk',
+    'kkwwwkkkkkkkkkkkkwwwwwwwkk',
+    'kkwwkkkkkkkkwwwwwkkwwwwwkk',
+    '.kkkkkkkkkkkwwwwkwkwwwwkk.',
+    '.kkkkkkkkkkkwwwwkwkwwwwkk.',
+    '..kkkkkkkkkkkwwkkwwwwwkk..',
+    '..kkkkkkkkkkkkkkwwwwwkkk..',
+    '...kkkkkkkkkkkkwwwwwkkk...',
+    '....kkkkkkkkkkwwwwwkkk....',
+    '.....kkkkkkkkwwwwkkkk.....',
+    '.......kkkkkkkkkkkk.......',
+    '.........kkkkkkkk.........',
+  ];
+  const FLAT = new Set(['logo']);
+
+  // Weather icons (menu bar + Weather app). Outlines are drawn in, so they render flat.
+  D.wx_sun = [
+    '.....k.....',
+    '..k.kyk.k..',
+    '.kykkkkkyk.',
+    '..kkyyykk..',
+    '.kkyyyyykk.',
+    'kykyyyyokyk',
+    '.kkyyyookk.',
+    '..kkyookk..',
+    '.kykkkkkyk.',
+    '..k.kyk.k..',
+    '.....k.....',
+  ];
+  D.wx_moon = [
+    '...........',
+    '...kk......',
+    '..kyyk.....',
+    '.kyyk......',
+    '.kyyk......',
+    '.kyyyk.....',
+    '.kyyyokk...',
+    '.kyyooook..',
+    '..kooook...',
+    '...kkkk....',
+    '...........',
+  ];
+  D.wx_partly = [
+    '....k.kk.k.',
+    '...kykyykyk',
+    '..k.kyyyykk',
+    '.kykyyyyoky',
+    '..kwwwyookk',
+    '.kwwwwookk.',
+    'kwwwwwwkkyk',
+    'kwwwwwwwkk.',
+    'kgggggggk..',
+    '.kkkkkkk...',
+    '...........',
+  ];
+  D.wx_partlyn = [
+    '.....kyk...',
+    '....kyyk...',
+    '...kyyyk...',
+    '...kyyyk..k',
+    '..kkwyyokko',
+    '.kwwwwooook',
+    'kwwwwwwook.',
+    'kwwwwwwwk..',
+    'kwwwwwwwk..',
+    'kggggggk...',
+    '.kkkkkk....',
+  ];
+  D.wx_cloud = [
+    '...........',
+    '....kkk....',
+    '...kwwwk...',
+    '..kkwwwwk..',
+    '.kwwwwwwwk.',
+    '.kwwwwwwwwk',
+    '.kwwwwwwwwk',
+    '.kgggggggk.',
+    '..kkkkkkk..',
+    '...........',
+    '...........',
+  ];
+  D.wx_fog = [
+    '...........',
+    '...........',
+    '.gggggggg..',
+    '...........',
+    '..GGGGGGGGG',
+    '...........',
+    'gggggggg...',
+    '...........',
+    '..GGGGGGGG.',
+    '...........',
+    '...........',
+  ];
+  D.wx_rain = [
+    '....kkkk...',
+    '...kggggk..',
+    '..kgggggkk.',
+    '.kggggggggk',
+    '.kggggggggk',
+    '.kGGGGGGGGk',
+    '..kkkkkkkk.',
+    '...........',
+    '...B..B..B.',
+    '..B..B..B..',
+    '....B..B...',
+  ];
+  D.wx_drizzle = [
+    '....kkkk...',
+    '...kggggk..',
+    '..kgggggkk.',
+    '.kggggggggk',
+    '.kggggggggk',
+    '.kGGGGGGGGk',
+    '..kkkkkkkk.',
+    '...........',
+    '......b....',
+    '...b.....b.',
+    '.....b.....',
+  ];
+  D.wx_snow = [
+    '....kkkk...',
+    '...kwwwwk..',
+    '..kwwwwwkk.',
+    '.kwwwwwwwwk',
+    '.kwwwwwwwwk',
+    '.kggggggggk',
+    '..kkkkkkkk.',
+    '...........',
+    '..b.....b..',
+    '.....b.....',
+    '...b...b..b',
+  ];
+  D.wx_storm = [
+    '....kkkk...',
+    '...kGGGGk..',
+    '..kGGGGGkk.',
+    '.kGGGGGGGGk',
+    '.kGGGGGGGGk',
+    '.kddddddddk',
+    '..kkkkykkk.',
+    '....kyyk...',
+    '...kyyk....',
+    '...kyk.....',
+    '....k......',
+  ];
+
+  // Ticket Blaster ship, with the DanOSaur in the cockpit (two engine frames).
+  const shipTop = [
+    '.....cccc.......',
+    '....ceeeec......',
+    '....ceekec......',
+    '..GGgggggggg....',
+    '.GgwwwwwwwwggG..',
+  ];
+  const shipBottom = [
+    '.GgggggggggggG..',
+    '..GGgggggggg....',
+    '....GG..GG......',
+  ];
+  D.ship = [...shipTop, 'oGgggggrrggggggw', ...shipBottom];
+  D.shipB = [...shipTop, 'yGgggggrrggggggw', ...shipBottom];
+
+  // Little dino (two frames), used in dialogs.
   const dinoTop = [
     '................',
     '.........nnnn...',
@@ -328,7 +508,7 @@ window.Sprites = (() => {
     '................',
   ];
 
-  // Dino Run obstacles
+  // Ticket Blaster targets
   D.printer = [
     '............',
     '...wwwwww...',
@@ -371,7 +551,7 @@ window.Sprites = (() => {
 
   const cache = new Map();
 
-  function canvas(name, { outline = true } = {}) {
+  function canvas(name, { outline = !FLAT.has(name) && !name.startsWith('wx_') } = {}) {
     const key = name + (outline ? '' : ':flat');
     if (cache.has(key)) return cache.get(key);
     const rows = D[name];

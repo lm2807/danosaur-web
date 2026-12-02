@@ -1,4 +1,4 @@
-// DanOS apps. Each app registers a window with a render(body, win, args) function.
+// DanOSaur apps. Each app registers a window with a render(body, win, args) function.
 (() => {
   const { h, register, open, dialog } = DanOS;
   const C = Content;
@@ -34,7 +34,7 @@
         h('div', { class: 'about-top' },
           h('div', { class: 'portrait-frame' }, cv, real, enhance),
           h('div', {},
-            h('h2', { class: 'px-title' }, 'DanOS'),
+            h('h2', { class: 'px-title' }, DanOS.brand()),
             h('div', { class: 'muted' }, 'Version 26.12 “Cretaceous”'),
             h('dl', { class: 'specs' }, specs.map(([k, v]) => [h('dt', {}, k), h('dd', {}, v)])),
           ),
@@ -88,7 +88,7 @@
 
       function show(id) {
         const j = C.jobs.find((x) => x.id === id) || C.jobs[0];
-        path.textContent = `DanOS HD ▸ Résumé ▸ ${j.company}`;
+        path.textContent = `DanOSaur HD ▸ Résumé ▸ ${j.company}`;
         body.querySelectorAll('[data-id]').forEach((b) => b.classList.toggle('current', b.dataset.id === j.id));
         main.replaceChildren(
           h('header', { class: 'job-head' },
@@ -202,7 +202,7 @@
     render(body, w) {
       body.classList.add('scope');
       const targets = C.photos.filter((p) => p.cat === 'space');
-      let i = 1;
+      let i = 0;
       let zoomed = false;
       const img = h('img', { alt: '' });
       const lens = h('div', { class: 'lens' }, img, h('div', { class: 'crosshair', 'aria-hidden': 'true' }), h('div', { class: 'static', 'aria-hidden': 'true' }));
@@ -372,7 +372,7 @@
         }
         if (dir.startsWith('~/photos')) return { photo: name };
         switch (name) {
-          case 'README.txt': return 'Welcome to DanOS! Type `help` for commands, or `open about` to meet Dan.';
+          case 'README.txt': return 'Welcome to DanOSaur! Type `help` for commands, or `open about` to meet Dan.';
           case 'about.txt': return C.bio.join('\n\n');
           case 'values.txt': return C.values.map((v) => `* ${v.title}\n${v.bullets.map((b) => `  - ${b}`).join('\n')}`).join('\n\n');
           case 'jokes.txt': { const j = C.jokes[Math.floor(Math.random() * C.jokes.length)]; return `${j.q}\n${j.a}`; }
@@ -381,12 +381,12 @@
         }
       };
 
-      const appAliases = { about: 'about', resume: 'resume', photos: 'photos', lightbox: 'photos', telescope: 'telescope', music: 'music', tapedeck: 'music', mail: 'mail', contact: 'mail', values: 'values', prefs: 'values', terminal: 'terminal', dino: 'dinorun', game: 'dinorun', trash: 'trash', readme: 'readme', finder: 'finder' };
+      const appAliases = { about: 'about', resume: 'resume', photos: 'photos', lightbox: 'photos', telescope: 'telescope', music: 'music', tapedeck: 'music', mail: 'mail', contact: 'mail', values: 'values', prefs: 'values', terminal: 'terminal', dino: 'blaster', game: 'blaster', blaster: 'blaster', trash: 'trash', readme: 'readme', finder: 'finder' };
 
       const cmds = {
         help() {
-          print('DanOS shell (dadsh). Commands:');
-          [['ls [dir]', 'list files'], ['cd <dir>', 'change directory'], ['cat <file>', 'print a file'], ['open <app|file>', 'open an app (about, resume, photos, telescope, music, mail, values, dino)'],
+          print('DanOSaur shell (dadsh). Commands:');
+          [['ls [dir]', 'list files'], ['cd <dir>', 'change directory'], ['cat <file>', 'print a file'], ['open <app|file>', 'open an app (about, resume, photos, telescope, music, mail, values, game)'],
             ['whoami', 'who are you?'], ['neofetch', 'system info'], ['joke', 'a dad joke, freshly brewed'], ['clear', 'clear the screen'], ['history', 'command history']]
             .forEach(([c, d]) => print(`  ${c.padEnd(18)}${d}`));
           print('There are a few more. Chase rabbits.', 'dim');
@@ -441,7 +441,7 @@
             '                   ',
           ];
           const info = [
-            'dan@danosaur', '------------', 'OS: DanOS 26.12 "Cretaceous"', 'Host: Dan Berman',
+            'dan@danosaur', '------------', 'OS: DanOSaur 26.12 "Cretaceous"', 'Host: Dan Berman',
             'Kernel: Head of IT @ SandboxAQ', `Uptime: ${years} years in IT`, 'Shell: dadsh (jokes enabled)',
             'Packages: Okta, Jamf, Python, Ruby, ☕',
           ];
@@ -461,11 +461,11 @@
           if (args.join(' ').includes('make me a sandwich')) return print('Okay. 🥪');
           print('guest is not in the sudoers file. This incident will be reported (to Dan, who will laugh).', 'err');
         },
-        rm(args) { print(args.includes('-rf') ? 'rm: Nice try. DanOS has backups. Dan is an IT person.' : 'rm: Permission denied', 'err'); },
+        rm(args) { print(args.includes('-rf') ? 'rm: Nice try. DanOSaur has backups. Dan is an IT person.' : 'rm: Permission denied', 'err'); },
         man(args) { if (args[0] === 'dan') { print('DAN(1)'); print('NAME:  dan - IT leader, musician, photographer, space nerd'); print('BUGS:  Tells dad jokes. Will not be fixed.'); } else print(`No manual entry for ${args[0] || 'nothing'}`); },
         ping(args) { const host = args[0] || 'dan'; print(`PING ${host}: 64 bytes, time=1 dad joke`); },
         coffee() { print('☕ Brewing… Error 418: I’m a teapot.'); },
-        play() { open('dinorun'); print('Launching Dino Run…'); },
+        play() { open('blaster'); print('Launching Ticket Blaster…'); },
         dino() { cmds.play(); },
         hire() { open('mail'); print('Excellent idea. Opening Mail…'); },
         exit() { DanOS.close('terminal'); },
@@ -518,8 +518,9 @@
         h('button', {
           class: 'file',
           onclick: async () => {
-            const r = await dialog({ title: j.file, text: j.q, icon: 'readme', buttons: ['Close', 'Why?'] });
-            if (r === 'Why?') dialog({ title: j.file, text: j.a, icon: 'dino', buttons: ['Groan'] });
+            const ask = j.ask || 'Why?';
+            const r = await dialog({ title: j.file, text: j.q, icon: 'readme', buttons: ['Close', ask] });
+            if (r === ask) dialog({ title: j.file, text: j.a, icon: 'dino', buttons: ['Groan'] });
           },
         }, Sprites.img('readme', 2, ''), h('span', {}, j.file))));
       body.append(
@@ -538,7 +539,7 @@
     render(body) {
       body.classList.add('note', 'pad');
       body.append(
-        h('h2', {}, 'Welcome to DanOS!'),
+        h('h2', {}, 'Welcome to DanOSaur!'),
         h('p', {}, 'Hi, I’m Dan. This is my corner of the internet, dressed up as a tiny pixel computer.'),
         h('ul', {},
           h('li', {}, 'Click icons in the dock to open apps.'),
@@ -550,9 +551,9 @@
     },
   });
 
-  // ---------------- DanOS HD (Finder of all apps) ----------------
+  // ---------------- DanOSaur HD (Finder of all apps) ----------------
   register({
-    id: 'finder', title: 'DanOS HD', icon: 'hd', desktop: 1,
+    id: 'finder', title: 'DanOSaur HD', icon: 'hd', desktop: 1,
     w: 520, h: 360, fx: 0.5, fy: 0.4,
     render(body) {
       body.classList.add('pad');
