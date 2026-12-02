@@ -348,10 +348,12 @@ img.portrait.real { object-fit: cover; }
 .tape.playing .reel { animation: spin 1.2s steps(8) infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
 .tape-window { flex: 1; height: 16px; margin: 0 10px; background: var(--h, #8a4b38); border: 2px solid var(--k); }
-.viz { width: 256px; height: 80px; border: 2px solid var(--k); }
+.viz { width: 256px; height: 32px; border: 2px solid var(--k); }
+.deck-row { display: flex; align-items: center; justify-content: center; gap: 16px; flex-wrap: wrap; width: 100%; }
+.tape-art { width: 128px; height: 128px; flex: none; border: 2px solid var(--k); box-shadow: 4px 4px 0 var(--k); }
 .tape-ctl { display: flex; gap: 10px; }
 .tape-ctl .btn { min-width: 48px; font-size: 18px; }
-.tape-progress { width: 256px; max-width: 100%; height: 6px; margin-top: -6px; background: var(--d); border: 2px solid var(--k); box-sizing: content-box; }
+.tape-progress { width: 256px; max-width: 100%; height: 4px; margin-top: -10px; background: var(--d); border: 2px solid var(--k); box-sizing: content-box; }
 .tape-progress i { display: block; height: 100%; width: 0; background: var(--l); }
 .am-link { font-family: var(--font-px); font-size: 11px; color: var(--w); background: var(--k); padding: 4px 10px; text-decoration: none; margin-top: -4px; }
 .am-link::before { content: '♫'; }

@@ -239,7 +239,7 @@
   // Dan's favorite bands. Pick a tape, play 30-second iTunes previews.
   register({
     id: 'music', title: 'Tapedeck', icon: 'music', accent: 'var(--r)', dock: 5,
-    w: 480, h: 660, fx: 0.62, fy: 0.2, minW: 320,
+    w: 500, h: 640, fx: 0.62, fy: 0.2, minW: 320,
     render(body, w) {
       body.classList.add('tapedeck', 'pad');
       const P = Sprites.PAL;
@@ -247,14 +247,15 @@
       const tape = h('div', { class: 'tape' },
         label,
         h('div', { class: 'reels' }, h('i', { class: 'reel' }), h('div', { class: 'tape-window' }), h('i', { class: 'reel' })));
-      const viz = h('canvas', { class: 'viz px', width: 64, height: 20, 'aria-hidden': 'true' });
+      const art = h('canvas', { class: 'tape-art px', width: 32, height: 32, role: 'img', 'aria-label': 'No tape inserted' });
+      const viz = h('canvas', { class: 'viz px', width: 64, height: 8, 'aria-hidden': 'true' });
       const bar = h('i');
       const playBtn = h('button', { class: 'btn', 'aria-label': 'Play' }, '▶');
       const store = h('a', { class: 'am-link', target: '_blank', rel: 'noopener', hidden: true }, ' Listen on Apple Music');
       const bandsEl = h('div', { class: 'bands', role: 'tablist', 'aria-label': 'Bands' });
       const list = h('ol', { class: 'tracks' });
       body.append(
-        tape,
+        h('div', { class: 'deck-row' }, art, tape),
         viz,
         h('div', { class: 'tape-progress', 'aria-hidden': 'true' }, bar),
         h('div', { class: 'tape-ctl' },
@@ -268,10 +269,65 @@
         h('p', { class: 'muted small center' }, '30-second previews provided courtesy of iTunes.'),
       );
 
+      // Album art, posterized into the DanOSaur palette with a light ordered dither.
+      const ax = art.getContext('2d', { willReadFrequently: true });
+      const PALETTE = Object.values(P).map((c) => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16)));
+      const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
+      const blank = () => {
+        ax.fillStyle = P.d; ax.fillRect(0, 0, 32, 32);
+        ax.fillStyle = P.G; ax.fillRect(10, 10, 12, 12);
+        ax.fillStyle = P.d; ax.fillRect(14, 14, 4, 4);
+      };
+      blank();
+      let artId = null;
+      const pixelate = (img) => {
+        ax.imageSmoothingEnabled = true;
+        ax.imageSmoothingQuality = 'high';
+        ax.drawImage(img, 0, 0, 32, 32);
+        try {
+          const d = ax.getImageData(0, 0, 32, 32);
+          // Auto-contrast each channel (2%–98%), so dark covers keep their detail.
+          const lo = [], span = [];
+          for (let ch = 0; ch < 3; ch++) {
+            const v = [];
+            for (let i = ch; i < d.data.length; i += 4) v.push(d.data[i]);
+            v.sort((x, y) => x - y);
+            lo[ch] = v[Math.floor(v.length * 0.02)];
+            span[ch] = Math.max(1, v[Math.floor(v.length * 0.98)] - lo[ch]);
+          }
+          const level = (i, ch) => Math.min(255, Math.max(0, ((d.data[i + ch] - lo[ch]) * 255) / span[ch]));
+          for (let i = 0; i < d.data.length; i += 4) {
+            const p = i / 4, bias = (BAYER[(p >> 5 & 3) * 4 + (p & 3)] / 16 - 0.47) * 12;
+            const r = level(i, 0) + bias, g = level(i, 1) + bias, b = level(i, 2) + bias;
+            let best = PALETTE[0], bd = Infinity;
+            for (const c of PALETTE) {
+              const dist = 2 * (r - c[0]) ** 2 + 4 * (g - c[1]) ** 2 + 3 * (b - c[2]) ** 2;
+              if (dist < bd) { bd = dist; best = c; }
+            }
+            d.data[i] = best[0]; d.data[i + 1] = best[1]; d.data[i + 2] = best[2];
+          }
+          ax.putImageData(d, 0, 0);
+        } catch { /* no CORS: keep the smooth-scaled art */ }
+      };
+      const showArt = (t) => {
+        if (artId === t.id || !t.art) return;
+        artId = t.id;
+        art.setAttribute('aria-label', `${t.album} album art`);
+        const load = (cors) => {
+          const img = new Image();
+          if (cors) img.crossOrigin = 'anonymous';
+          img.onload = () => { if (artId === t.id) pixelate(img); };
+          img.onerror = () => { if (cors) load(false); };
+          img.src = t.art.replace(/\d+x\d+bb/, '64x64bb');
+        };
+        load(true);
+      };
+
       let cat = null, band = Music.last.band, cur = -1;
       const tracksOf = (b) => Content.bands[b].tracks.map((id) => cat[id]).filter(Boolean);
       const sync = () => {
         const t = Music.track;
+        if (t) showArt(t);
         label.textContent = t ? `SIDE A · ${t.artist} · ${t.title}` : 'INSERT A TAPE';
         playBtn.textContent = Music.playing ? '⏸' : '▶';
         playBtn.setAttribute('aria-label', Music.playing ? 'Pause' : 'Play');
@@ -324,12 +380,12 @@
       let raf;
       const draw = () => {
         vx.fillStyle = P.k;
-        vx.fillRect(0, 0, 64, 20);
+        vx.fillRect(0, 0, 64, 8);
         Music.levels(16).forEach((v, k) => {
-          const hgt = Math.round(v * 18);
+          const hgt = Math.round(v * 8);
           for (let y = 0; y < hgt; y++) {
-            vx.fillStyle = y > 13 ? P.r : y > 8 ? P.y : P.l;
-            vx.fillRect(k * 4, 19 - y, 3, 1);
+            vx.fillStyle = y > 5 ? P.r : y > 3 ? P.y : P.l;
+            vx.fillRect(k * 4, 7 - y, 3, 1);
           }
         });
         bar.style.width = `${Music.progress() * 100}%`;
