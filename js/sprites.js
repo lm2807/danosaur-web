@@ -1,0 +1,423 @@
+// DanOS sprites — hand-drawn pixel art as character grids.
+// Each char is a palette color; '.' is transparent. Black outlines are added
+// automatically around filled shapes, so the grids only describe fills.
+window.Sprites = (() => {
+  // Sweetie-16 palette + two skin/hair tones.
+  const PAL = {
+    k: '#1a1c2c', p: '#5d275d', r: '#b13e53', o: '#ef7d57', y: '#ffcd75',
+    l: '#a7f070', e: '#38b764', t: '#257179', n: '#29366f', B: '#3b5dc9',
+    b: '#41a6f6', c: '#73eff7', w: '#f4f4f4', g: '#94b0c2', G: '#566c86',
+    d: '#333c57', s: '#f2b48c', h: '#8a4b38',
+  };
+
+  const D = {};
+
+  // The Danosaur: T-rex in a ballcap and glasses (after the original site logo).
+  D.mascot = [
+    '....................',
+    '.......nnnn.........',
+    '......nnwnnn........',
+    '.....nnnnnnnnnnnn...',
+    '.....eeeeeeeeee.....',
+    '....eekkkkkkkkeee...',
+    '....eeeeeekcckeee...',
+    '....eeeeeekkkkeeee..',
+    '....eeeeeeeeeeeeee..',
+    '....eeeeewewewewee..',
+    '....eeeekkkkkkkk....',
+    '....eeeekkkkkkk.....',
+    '....eeeeewewewe.....',
+    '....eeeeeeeeeee.....',
+    '...eeeeeeeeee.e.....',
+    '...eeeeeeeeeeee.....',
+    '..eeeeeeeeeee.......',
+    '..eeeeeeeeeee.......',
+  ];
+
+  // Little runner dino (two frames) for Dino Run + desktop icon.
+  const dinoTop = [
+    '................',
+    '.........nnnn...',
+    '........nnnnnnn.',
+    '........eeeeeee.',
+    '........ekkcckk.',
+    '........eeeeeee.',
+    '........eeeeeee.',
+    '........eeewewe.',
+    '..e.....eeee....',
+    '..e....eeeeeee..',
+    '..ee..eeeeee.e..',
+    '..eeeeeeeeee....',
+    '...eeeeeeeee....',
+    '....eeeeeee.....',
+  ];
+  D.dino = [...dinoTop, '.....e...e......', '.....ee..ee.....'];
+  D.dinoB = [...dinoTop, '.....e....e.....', '.....ee.........'];
+
+  D.about = [
+    '................',
+    '....nnnnnnnn....',
+    '...nnnnwwnnnn...',
+    '...nnnnwnnnnn...',
+    '..nnnnnnnnnnnn..',
+    '...ssssssssss...',
+    '...shhhsshhhs...',
+    '...shkhhhhkhs...',
+    '...shhhsshhhs...',
+    '...ssssssssss...',
+    '...hssssssssh...',
+    '...hhsrrrrshh...',
+    '....hhhhhhhh....',
+    '.....hhhhhh.....',
+    '..BBBBBBBBBBBB..',
+    '................',
+  ];
+
+  D.resume = [
+    '................',
+    '................',
+    '.ooooo..........',
+    '.oooooo.........',
+    '.oooooooooooooo.',
+    '.owwwwwwwwwwwwo.',
+    '.yyyyyyyyyyyyyy.',
+    '.yyyyyyyyyyyyyy.',
+    '.yyyyyyyyyyyyyy.',
+    '.yyyyyyyyyyyyyy.',
+    '.yyyyyyyyyyyyyy.',
+    '.yyyyyyyyyyyyyy.',
+    '.oooooooooooooo.',
+    '................',
+  ];
+
+  D.camera = [
+    '................',
+    '................',
+    '................',
+    '.....GGGG.......',
+    '.GGGGGGGGGGGGGG.',
+    '.GrrGGGGGGGGGwG.',
+    '.ddddkkkkkkdddd.',
+    '.dddkbbbbbbkddd.',
+    '.dddkbBccBbkddd.',
+    '.dddkbBcBBbkddd.',
+    '.dddkbbbbbbkddd.',
+    '.ddddkkkkkkdddd.',
+    '.dddddddddddddd.',
+    '................',
+  ];
+
+  D.telescope = [
+    '................',
+    '............ccc.',
+    '...........bbbb.',
+    '..........bbbb..',
+    '.........bwwb...',
+    '........bbbb....',
+    '.......bbbb.....',
+    '......Bbbb......',
+    '.....BBBB.......',
+    '....BBB.........',
+    '.......G........',
+    '......GgG.......',
+    '.....G.g.G......',
+    '....G..g..G.....',
+    '...G...g...G....',
+    '................',
+  ];
+
+  D.prefs = [
+    '................',
+    '......gggg......',
+    '..gg..gggg..gg..',
+    '..gggggggggggg..',
+    '...gggggggggg...',
+    '...gggGGGGggg...',
+    '.ggggGG..GGgggg.',
+    '.gggGG....GGggg.',
+    '.gggGG....GGggg.',
+    '.ggggGG..GGgggg.',
+    '...gggGGGGggg...',
+    '...gggggggggg...',
+    '..gggggggggggg..',
+    '..gg..gggg..gg..',
+    '......gggg......',
+    '................',
+  ];
+
+  D.music = [
+    '................',
+    '................',
+    '................',
+    '.rrrrrrrrrrrrrr.',
+    '.rwwwwwwwwwwwwr.',
+    '.rwGGGwwwwGGGwr.',
+    '.rwG.GddddG.Gwr.',
+    '.rwGGGwwwwGGGwr.',
+    '.rwwwwwwwwwwwwr.',
+    '.rrrrrrrrrrrrrr.',
+    '.rrrddddddddrrr.',
+    '.rrddddddddddrr.',
+    '.rrrrrrrrrrrrrr.',
+    '................',
+  ];
+
+  D.terminal = [
+    '................',
+    '................',
+    '.GGGGGGGGGGGGGG.',
+    '.GrGyGeGGGGGGGG.',
+    '.kkkkkkkkkkkkkk.',
+    '.kkkkkkkkkkkkkk.',
+    '.kklkkkkkkkkkkk.',
+    '.kkklkkkkkkkkkk.',
+    '.kklkkllllkkkkk.',
+    '.kkkkkkkkkkkkkk.',
+    '.kkkkkkkkkkkkkk.',
+    '.kkkkkkkkkkkkkk.',
+    '.kkkkkkkkkkkkkk.',
+    '................',
+  ];
+
+  D.mail = [
+    '................',
+    '................',
+    '................',
+    '.wwwwwwwwwwwwww.',
+    '.gwwwwwwwwwwwwg.',
+    '.wgwwwwwwwwwwgw.',
+    '.wwgwwwwwwwwgww.',
+    '.wwwgwwwwwwgwww.',
+    '.wwwwgwwwwgwwww.',
+    '.wwwwwggggwwwww.',
+    '.wwwwwwwwwwwwww.',
+    '.wwwwwwwwwwwwww.',
+    '.wwwwwwwwwwwwww.',
+    '................',
+  ];
+
+  D.trash = [
+    '................',
+    '......GGGG......',
+    '..GGGGGGGGGGGG..',
+    '..gggggggggggg..',
+    '...ggGggGggGg...',
+    '...ggGggGggGg...',
+    '...ggGggGggGg...',
+    '...ggGggGggGg...',
+    '...ggGggGggGg...',
+    '...ggGggGggGg...',
+    '...ggGggGggGg...',
+    '...ggGggGggGg...',
+    '...ggGggGggGg...',
+    '....gggggggg....',
+    '................',
+  ];
+
+  D.hd = [
+    '................',
+    '................',
+    '................',
+    '................',
+    '................',
+    '.gggggggggggggg.',
+    '.gwwwwwwwwwwwwg.',
+    '.gggggggggggggg.',
+    '.gggggggggggggg.',
+    '.ggggggggggeGgg.',
+    '.gggggggggggggg.',
+    '.GGGGGGGGGGGGGG.',
+    '................',
+  ];
+
+  D.readme = [
+    '................',
+    '...yyyyyyy......',
+    '...yyyyyyyo.....',
+    '...yyyyyyyoo....',
+    '...yyyyyyyooo...',
+    '...yyyyyyyyyy...',
+    '...yGGGGGGGGy...',
+    '...yyyyyyyyyy...',
+    '...yGGGGGGyyy...',
+    '...yyyyyyyyyy...',
+    '...yGGGGGGGGy...',
+    '...yyyyyyyyyy...',
+    '...yGGGGGyyyy...',
+    '...yyyyyyyyyy...',
+    '...yyyyyyyyyy...',
+    '................',
+  ];
+
+  // Values pane icons
+  D.v_long = [
+    '................',
+    '...hhhhhhhhhh...',
+    '....cyyyyyyc....',
+    '....cyyyyyyc....',
+    '.....cyyyyc.....',
+    '......cyyc......',
+    '.......cc.......',
+    '.......cy.......',
+    '......cccc......',
+    '.....ccyycc.....',
+    '....ccyyyycc....',
+    '....cyyyyyyc....',
+    '...hhhhhhhhhh...',
+    '................',
+  ];
+  D.v_team = [
+    '................',
+    '................',
+    '...ssss..ssss...',
+    '...ssss..ssss...',
+    '...ssss..ssss...',
+    '................',
+    '..bbbbbbrrrrrr..',
+    '..bbbbbbrrrrrr..',
+    '..bbbbbbrrrrrr..',
+    '..bbbbbbrrrrrr..',
+    '..bbbbbbrrrrrr..',
+    '..bbbbbbrrrrrr..',
+    '................',
+  ];
+  D.v_fast = [
+    '................',
+    '........yyyy....',
+    '.......yyyy.....',
+    '......yyyy......',
+    '.....yyyy.......',
+    '....yyyyyyyy....',
+    '......yyyy......',
+    '.....yyyy.......',
+    '....yyyy........',
+    '...yyy..........',
+    '..yy............',
+    '................',
+  ];
+  D.v_heart = [
+    '................',
+    '................',
+    '...rrr....rrr...',
+    '..rrrrr..rrrrr..',
+    '..oooooooooooo..',
+    '..oooooooooooo..',
+    '..yyyyyyyyyyyy..',
+    '...yyyyyyyyyy...',
+    '...eeeeeeeeee...',
+    '....eeeeeeee....',
+    '.....bbbbbb.....',
+    '......bbbb......',
+    '.......pp.......',
+    '................',
+  ];
+  D.v_learn = [
+    '................',
+    '................',
+    '................',
+    '..wwwww..wwwww..',
+    '.wwwwwwGGwwwwww.',
+    '.wggggwGGwggggw.',
+    '.wwwwwwGGwwwwww.',
+    '.wggggwGGwggggw.',
+    '.wwwwwwGGwwwwww.',
+    '.wgggwwGGwgggww.',
+    '.wwwwwwGGwwwwww.',
+    '.BBBBBBBBBBBBBB.',
+    '..BBBBBBBBBBBB..',
+    '................',
+  ];
+
+  // Dino Run obstacles
+  D.printer = [
+    '............',
+    '...wwwwww...',
+    '...wwwwww...',
+    '.gggggggggg.',
+    '.gggggggggg.',
+    '.gGGGGGGGgg.',
+    '.ggggggggeg.',
+    '.gggggggggg.',
+    '.GGGGGGGGGG.',
+  ];
+  D.fire = [
+    '....r.....',
+    '...rr.....',
+    '...rrr.r..',
+    '..rrorrr..',
+    '..rroorr..',
+    '.rrooyorr.',
+    '.rroyyorr.',
+    '.rroyyoor.',
+    '.rooyyyor.',
+    '..rooyoor.',
+    '...rrrrr..',
+  ];
+  D.rack = [
+    '.dddddddd.',
+    '.dGGGGGGd.',
+    '.dGeGrGGd.',
+    '.dddddddd.',
+    '.dGGGGGGd.',
+    '.dGeGeGGd.',
+    '.dddddddd.',
+    '.dGGGGGGd.',
+    '.dGrGeGGd.',
+    '.dddddddd.',
+    '.dGGGGGGd.',
+    '.dGeGeGGd.',
+    '.dddddddd.',
+  ];
+
+  const cache = new Map();
+
+  function canvas(name, { outline = true } = {}) {
+    const key = name + (outline ? '' : ':flat');
+    if (cache.has(key)) return cache.get(key);
+    const rows = D[name];
+    if (!rows) throw new Error('Unknown sprite: ' + name);
+    const H = rows.length;
+    const W = Math.max(...rows.map((r) => r.length));
+    const grid = rows.map((r) => r.padEnd(W, '.').split(''));
+    const out = grid.map((r) => r.slice());
+    if (outline) {
+      const filled = (x, y) => y >= 0 && y < H && x >= 0 && x < W && grid[y][x] !== '.';
+      for (let y = 0; y < H; y++)
+        for (let x = 0; x < W; x++)
+          if (grid[y][x] === '.' && (filled(x - 1, y) || filled(x + 1, y) || filled(x, y - 1) || filled(x, y + 1)))
+            out[y][x] = 'k';
+    }
+    const c = document.createElement('canvas');
+    c.width = W;
+    c.height = H;
+    const ctx = c.getContext('2d');
+    for (let y = 0; y < H; y++)
+      for (let x = 0; x < W; x++) {
+        const ch = out[y][x];
+        if (ch === '.') continue;
+        ctx.fillStyle = PAL[ch] || '#ff00ff';
+        ctx.fillRect(x, y, 1, 1);
+      }
+    cache.set(key, c);
+    return c;
+  }
+
+  const urls = new Map();
+  function url(name) {
+    if (!urls.has(name)) urls.set(name, canvas(name).toDataURL());
+    return urls.get(name);
+  }
+
+  // <img> scaled by an integer factor so pixels stay square.
+  function img(name, scale = 3, alt = '') {
+    const c = canvas(name);
+    const i = new Image(c.width * scale, c.height * scale);
+    i.src = url(name);
+    i.alt = alt;
+    i.className = 'px';
+    i.draggable = false;
+    return i;
+  }
+
+  return { PAL, defs: D, canvas, url, img };
+})();

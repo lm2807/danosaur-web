@@ -1,0 +1,565 @@
+// DanOS apps. Each app registers a window with a render(body, win, args) function.
+(() => {
+  const { h, register, open, dialog } = DanOS;
+  const C = Content;
+  const photoSrc = (p) => `assets/photos/${p.file}`;
+  const ext = (href, label) => h('a', { href, target: '_blank', rel: 'noopener' }, label);
+
+  // ---------------- About This Dan ----------------
+  register({
+    id: 'about', title: 'About This Dan', icon: 'about', accent: 'var(--b)', dock: 1,
+    w: 600, h: 680, fx: 0.06, fy: 0.1, minW: 320,
+    render(body) {
+      body.classList.add('about', 'pad');
+      const cv = h('canvas', { class: 'px portrait', width: 48, height: 48, role: 'img', 'aria-label': 'Pixel portrait of Dan' });
+      DanOS.pixelPortrait(cv, 48);
+      const real = h('img', { class: 'portrait real', src: 'assets/misc/portrait.png', alt: 'Dan Berman', hidden: true });
+      const enhance = h('button', { class: 'btn small' }, 'Enhance');
+      enhance.addEventListener('click', () => {
+        const toReal = real.hidden;
+        real.hidden = !toReal;
+        cv.hidden = toReal;
+        enhance.textContent = toReal ? 'Pixelate' : 'Enhance';
+      });
+      const years = new Date().getFullYear() - 2010;
+      const specs = [
+        ['Model', 'Dan Berman'],
+        ['Role', 'Head of IT, SandboxAQ'],
+        ['Uptime', `${years} years in IT`],
+        ['Side quests', 'Music · Photography · Space'],
+        ['Family', 'Dad + husband'],
+        ['Dad-joke cache', '100% full'],
+      ];
+      body.append(
+        h('div', { class: 'about-top' },
+          h('div', { class: 'portrait-frame' }, cv, real, enhance),
+          h('div', {},
+            h('h2', { class: 'px-title' }, 'DanOS'),
+            h('div', { class: 'muted' }, 'Version 26.12 “Cretaceous”'),
+            h('dl', { class: 'specs' }, specs.map(([k, v]) => [h('dt', {}, k), h('dd', {}, v)])),
+          ),
+        ),
+        h('div', { class: 'bio' }, C.bio.map((p) => h('p', {}, p))),
+        h('div', { class: 'btn-row' },
+          h('button', { class: 'btn', onclick: () => open('resume') }, 'Résumé…'),
+          h('button', { class: 'btn', onclick: () => open('photos') }, 'Photos…'),
+          h('button', { class: 'btn primary', onclick: () => open('mail') }, 'Say hi…'),
+        ),
+      );
+    },
+  });
+
+  // ---------------- Résumé (Finder-style) ----------------
+  register({
+    id: 'resume', title: 'Résumé', icon: 'resume', accent: 'var(--y)', dock: 2,
+    w: 820, h: 580, fx: 0.55, fy: 0.25, minW: 360,
+    render(body, w, args) {
+      body.classList.add('finder');
+      const now = new Date();
+      const minY = 2010, maxY = now.getFullYear() + (now.getMonth() + 1) / 12;
+      const pct = (y) => ((y - minY) / (maxY - minY)) * 100;
+      const path = h('span', { class: 'f-path' });
+      const timeline = h('div', { class: 'timeline', 'aria-label': 'Career timeline' });
+      for (const j of C.jobs) {
+        const end = j.end ?? maxY;
+        timeline.append(h('button', {
+          class: 'tl-seg', 'data-id': j.id, title: j.company,
+          style: `left:${pct(j.start)}%;width:${pct(end) - pct(j.start)}%;background:${j.color}`,
+          onclick: () => show(j.id),
+        }, h('span', {}, j.company)));
+      }
+      const ticks = h('div', { class: 'tl-ticks', 'aria-hidden': 'true' });
+      for (let y = 2010; y <= now.getFullYear(); y += 2) ticks.append(h('span', { style: `left:${pct(y)}%` }, y));
+
+      const side = h('nav', { class: 'f-side', 'aria-label': 'Companies' },
+        h('div', { class: 'f-head' }, 'Work history'),
+        C.jobs.map((j) => h('button', { class: 'f-item', 'data-id': j.id, onclick: () => show(j.id) },
+          h('i', { class: 'swatch', style: `background:${j.color}` }), j.company)),
+        h('div', { class: 'f-head' }, 'Elsewhere'),
+        h('a', { class: 'f-item', href: C.links.linkedin, target: '_blank', rel: 'noopener' }, h('i', { class: 'swatch', style: 'background:var(--B)' }), 'LinkedIn ↗'),
+        h('button', { class: 'f-item', onclick: () => open('values') }, h('i', { class: 'swatch', style: 'background:var(--g)' }), 'Values'),
+      );
+      const main = h('article', { class: 'f-main', tabindex: '0' });
+      body.append(
+        h('div', { class: 'f-toolbar' }, path),
+        h('div', { class: 'tl-wrap' }, timeline, ticks),
+        h('div', { class: 'f-cols' }, side, main),
+      );
+
+      function show(id) {
+        const j = C.jobs.find((x) => x.id === id) || C.jobs[0];
+        path.textContent = `DanOS HD ▸ Résumé ▸ ${j.company}`;
+        body.querySelectorAll('[data-id]').forEach((b) => b.classList.toggle('current', b.dataset.id === j.id));
+        main.replaceChildren(
+          h('header', { class: 'job-head' },
+            h('div', { class: 'badge', style: `background:${j.color}` }, j.mono),
+            h('h2', {}, j.company)),
+          ...j.roles.map((r) => h('section', { class: 'role' },
+            h('h3', {}, r.title),
+            h('div', { class: 'dates' }, r.dates),
+            h('ul', {}, r.bullets.map((b) => h('li', {}, b))))),
+        );
+        main.scrollTop = 0;
+      }
+      w.show = show;
+      show(args?.job);
+    },
+    onReopen(w, args) { if (args?.job) w.show(args.job); },
+  });
+
+  // ---------------- Values (System Preferences) ----------------
+  register({
+    id: 'values', title: 'Values', dockLabel: 'Values (System Preferences)', icon: 'prefs', accent: 'var(--g)', dock: 6,
+    w: 560, h: 440, fx: 0.4, fy: 0.3,
+    render(body, w, args) {
+      body.classList.add('prefs');
+      const showAll = () => {
+        body.replaceChildren(
+          h('div', { class: 'prefs-bar' }, h('strong', {}, 'System Preferences'), h('span', { class: 'muted' }, 'How Dan works')),
+          h('div', { class: 'prefs-grid' }, C.values.map((v) =>
+            h('button', { class: 'pref', onclick: () => pane(v.id) }, Sprites.img(v.icon, 3, ''), h('span', {}, v.title)))),
+        );
+      };
+      const pane = (id) => {
+        const v = C.values.find((x) => x.id === id);
+        body.replaceChildren(
+          h('div', { class: 'prefs-bar' }, h('button', { class: 'btn small', onclick: showAll }, '◀ Show All'), h('strong', {}, v.title)),
+          h('div', { class: 'pane' },
+            h('div', { class: 'pane-head' }, Sprites.img(v.icon, 4, ''), h('h2', {}, v.title)),
+            h('ul', { class: 'pane-list' }, v.bullets.map((b) => h('li', {}, b))),
+            h('label', { class: 'managed' },
+              h('input', { type: 'checkbox', checked: true, disabled: true }),
+              h('span', {}, 'Enabled. 🔒 This setting is managed by Dan’s MDM profile.'))),
+        );
+      };
+      w.pane = pane;
+      if (args?.value) pane(args.value); else showAll();
+    },
+    onReopen(w, args) { if (args?.value) w.pane(args.value); },
+  });
+
+  // ---------------- Lightbox (photos) ----------------
+  register({
+    id: 'photos', title: 'Lightbox', icon: 'camera', accent: 'var(--o)', dock: 3,
+    w: 800, h: 580, fx: 0.5, fy: 0.3, minW: 340,
+    keepOnEsc: false,
+    render(body, w, args) {
+      body.classList.add('lightbox');
+      const cats = ['all', 'people', 'places', 'things', 'space'];
+      let cat = args?.cat || 'all';
+      let list = [];
+      const tabs = h('div', { class: 'seg', role: 'tablist' }, cats.map((c) =>
+        h('button', { role: 'tab', 'data-cat': c, onclick: () => setCat(c) }, c[0].toUpperCase() + c.slice(1))));
+      const count = h('span', { class: 'muted' });
+      const grid = h('div', { class: 'thumbs' });
+      const viewer = h('div', { class: 'viewer', hidden: true });
+      body.append(h('div', { class: 'lb-bar' }, tabs, count), grid, viewer);
+
+      function setCat(c) {
+        cat = c;
+        list = C.photos.filter((p) => c === 'all' || p.cat === c);
+        tabs.querySelectorAll('button').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.cat === c)));
+        count.textContent = `${list.length} photos`;
+        grid.replaceChildren(...list.map((p, i) =>
+          h('button', { class: 'thumb', onclick: () => view(i), 'aria-label': `Open ${p.file}` },
+            h('img', { src: photoSrc(p), alt: '', loading: 'lazy' }),
+            h('span', {}, p.file.replace('.jpg', '').toUpperCase()))));
+        viewer.hidden = true;
+      }
+      function view(i) {
+        i = (i + list.length) % list.length;
+        const p = list[i];
+        viewer.hidden = false;
+        viewer.replaceChildren(
+          h('div', { class: 'v-bar' },
+            h('button', { class: 'btn small', onclick: () => { viewer.hidden = true; } }, '▦ Grid'),
+            h('span', {}, `${p.file.toUpperCase()}  ·  ${i + 1} / ${list.length}`),
+            h('span', {},
+              h('button', { class: 'btn small', 'aria-label': 'Previous photo', onclick: () => view(i - 1) }, '◀'),
+              h('button', { class: 'btn small', 'aria-label': 'Next photo', onclick: () => view(i + 1) }, '▶'))),
+          h('div', { class: 'v-img' }, h('img', { src: photoSrc(p), alt: p.caption || `${p.cat} photo by Dan Berman` })),
+          h('div', { class: 'v-cap muted' }, p.caption || p.note || 'Caption coming soon.'),
+        );
+        w.viewIndex = i;
+      }
+      const onKey = (e) => {
+        if (DanOS.activeId !== 'photos' || viewer.hidden) return;
+        if (e.key === 'ArrowRight') view(w.viewIndex + 1);
+        if (e.key === 'ArrowLeft') view(w.viewIndex - 1);
+      };
+      document.addEventListener('keydown', onKey);
+      w.cleanup.push(() => document.removeEventListener('keydown', onKey));
+      w.setCat = setCat;
+      setCat(cat);
+    },
+    onReopen(w, args) { if (args?.cat) w.setCat(args.cat); },
+  });
+
+  // ---------------- Telescope (space photos) ----------------
+  register({
+    id: 'telescope', title: 'Telescope', icon: 'telescope', accent: 'var(--B)', dock: 4,
+    w: 640, h: 600, fx: 0.7, fy: 0.2, bodyClass: 'dark', minW: 320,
+    render(body, w) {
+      body.classList.add('scope');
+      const targets = C.photos.filter((p) => p.cat === 'space');
+      let i = 1;
+      let zoomed = false;
+      const img = h('img', { alt: '' });
+      const lens = h('div', { class: 'lens' }, img, h('div', { class: 'crosshair', 'aria-hidden': 'true' }), h('div', { class: 'static', 'aria-hidden': 'true' }));
+      const hud = h('div', { class: 'hud', 'aria-live': 'polite' });
+      const zoomBtn = h('button', { class: 'btn small', onclick: () => { zoomed = !zoomed; lens.classList.toggle('zoomed', zoomed); zoomBtn.textContent = zoomed ? 'ZOOM 2×' : 'ZOOM 1×'; } }, 'ZOOM 1×');
+      body.append(
+        lens, hud,
+        h('div', { class: 'scope-ctl' },
+          h('button', { class: 'btn small', onclick: () => slew(-1) }, '◀ SLEW'),
+          zoomBtn,
+          h('button', { class: 'btn small', onclick: () => slew(1) }, 'SLEW ▶')),
+      );
+      function render() {
+        const t = targets[i];
+        img.src = photoSrc(t);
+        img.alt = t.target;
+        hud.replaceChildren(
+          h('div', {}, `TARGET  ${t.target}`),
+          h('div', {}, `RA ${t.ra}   DEC ${t.dec}`),
+          h('div', { class: 'hud-note' }, `> ${t.note}`),
+        );
+      }
+      function slew(d) {
+        lens.classList.remove('slewing');
+        void lens.offsetWidth;
+        lens.classList.add('slewing');
+        setTimeout(() => { i = (i + d + targets.length) % targets.length; render(); }, 180);
+      }
+      render();
+    },
+  });
+
+  // ---------------- Music ----------------
+  register({
+    id: 'music', title: 'Tapedeck', icon: 'music', accent: 'var(--r)', dock: 5,
+    w: 460, h: 520, fx: 0.62, fy: 0.3, minW: 320,
+    render(body, w) {
+      body.classList.add('tapedeck', 'pad');
+      const label = h('div', { class: 'tape-label' });
+      const tape = h('div', { class: 'tape' },
+        label,
+        h('div', { class: 'reels' }, h('i', { class: 'reel' }), h('div', { class: 'tape-window' }), h('i', { class: 'reel' })));
+      const viz = h('canvas', { class: 'viz px', width: 64, height: 20, 'aria-hidden': 'true' });
+      const playBtn = h('button', { class: 'btn', 'aria-label': 'Play' }, '▶');
+      const list = h('ol', { class: 'tracks' });
+      body.append(
+        tape,
+        viz,
+        h('div', { class: 'tape-ctl' },
+          h('button', { class: 'btn', 'aria-label': 'Previous track', onclick: () => go(-1) }, '⏮'),
+          playBtn,
+          h('button', { class: 'btn', 'aria-label': 'Next track', onclick: () => go(1) }, '⏭')),
+        list,
+        h('p', { class: 'muted small' }, 'Placeholder chiptunes, composed by DanOS. Dan’s real music coming soon.'),
+      );
+      const sync = () => {
+        const t = Music.tracks[Music.current];
+        label.textContent = `SIDE A · ${t.title}`;
+        playBtn.textContent = Music.playing ? '⏸' : '▶';
+        playBtn.setAttribute('aria-label', Music.playing ? 'Pause' : 'Play');
+        tape.classList.toggle('playing', Music.playing);
+        list.querySelectorAll('li').forEach((li, k) => li.classList.toggle('current', k === Music.current));
+      };
+      Music.tracks.forEach((t, k) => list.append(h('li', {},
+        h('button', { onclick: () => { Music.play(k); sync(); } }, t.title, h('span', { class: 'muted' }, t.length)))));
+      playBtn.addEventListener('click', () => { Music.playing ? Music.pause() : Music.play(Music.current); sync(); });
+      const go = (d) => { Music.play((Music.current + d + Music.tracks.length) % Music.tracks.length); sync(); };
+      sync();
+      // Visualizer
+      const vx = viz.getContext('2d');
+      let raf;
+      const draw = () => {
+        vx.fillStyle = Sprites.PAL.k;
+        vx.fillRect(0, 0, 64, 20);
+        const bins = Music.levels(16);
+        bins.forEach((v, k) => {
+          const hgt = Math.round(v * 18);
+          for (let y = 0; y < hgt; y++) {
+            vx.fillStyle = y > 13 ? Sprites.PAL.r : y > 8 ? Sprites.PAL.y : Sprites.PAL.l;
+            vx.fillRect(k * 4, 19 - y, 3, 1);
+          }
+        });
+        raf = requestAnimationFrame(draw);
+      };
+      draw();
+      w.cleanup.push(() => cancelAnimationFrame(raf));
+    },
+    onClose() { Music.pause(); },
+  });
+
+  // ---------------- Mail ----------------
+  register({
+    id: 'mail', title: 'Mail', dockLabel: 'Contact', icon: 'mail', accent: 'var(--e)', dock: 8,
+    w: 560, h: 520, fx: 0.5, fy: 0.3, minW: 320,
+    render(body) {
+      body.classList.add('mail', 'pad');
+      const form = h('form', { class: 'compose' },
+        h('label', {}, h('span', {}, 'To:'), h('input', { value: 'Dan Berman', readonly: true })),
+        h('label', {}, h('span', {}, 'From:'), h('input', { name: 'email', type: 'email', placeholder: 'you@example.com', autocomplete: 'email', required: true })),
+        h('label', {}, h('span', {}, 'Subject:'), h('input', { name: 'subject', placeholder: 'Hi Dan!' })),
+        h('textarea', { name: 'message', rows: 7, placeholder: 'Say hello, ask a question, or tell me your best dad joke.', required: true }),
+        h('div', { class: 'btn-row' }, h('button', { class: 'btn primary', type: 'submit' }, 'Send ✉')),
+      );
+      form.addEventListener('submit', (e) => {
+        e.preventDefault();
+        dialog({
+          title: 'Prototype mailbox',
+          icon: 'mail',
+          html: `<p>This form doesn’t send anything yet. In the real site it’ll post to a tiny Cloudflare Worker.</p><p>For now, use <a href="${C.links.form}" target="_blank" rel="noopener">Dan’s contact form ↗</a>.</p>`,
+        });
+      });
+      body.append(
+        h('div', { class: 'socials' },
+          ext(C.links.linkedin, 'LinkedIn ↗'),
+          ext(C.links.instagram, 'Instagram ↗'),
+          ext(C.links.form, 'Contact form ↗')),
+        form,
+      );
+    },
+  });
+
+  // ---------------- Terminal ----------------
+  register({
+    id: 'terminal', title: 'Terminal', icon: 'terminal', accent: 'var(--l)', dock: 7,
+    w: 640, h: 420, fx: 0.35, fy: 0.45, bodyClass: 'dark', keepOnEsc: true, minW: 320,
+    render(body, w) {
+      body.classList.add('term');
+      const out = h('div', { class: 'term-out', role: 'log', 'aria-live': 'polite' });
+      const input = h('input', { class: 'term-in', 'aria-label': 'Terminal input', autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false' });
+      const promptEl = h('span', { class: 'term-prompt' });
+      body.append(out, h('div', { class: 'term-line' }, promptEl, input));
+      body.addEventListener('click', () => { if (!getSelection().toString()) input.focus(); });
+
+      let cwd = '~';
+      const hist = [];
+      let hi = 0;
+      const setPrompt = () => { promptEl.textContent = `guest@danosaur:${cwd}$ `; };
+      const print = (text = '', cls) => { out.append(h('div', { class: 'term-row ' + (cls || '') }, text)); };
+      const printLink = (label, fn) => { out.append(h('div', { class: 'term-row' }, h('button', { class: 'term-link', onclick: fn }, label))); };
+
+      const cats = ['people', 'places', 'things', 'space'];
+      const FS = {
+        '~': ['README.txt', 'about.txt', 'resume/', 'photos/', 'values.txt', 'jokes.txt', 'contact.txt'],
+        '~/resume': C.jobs.map((j) => `${j.id}.txt`),
+        '~/photos': cats.map((c) => c + '/'),
+      };
+      cats.forEach((c) => { FS[`~/photos/${c}`] = C.photos.filter((p) => p.cat === c).map((p) => p.file); });
+
+      const resolve = (p = '') => {
+        if (!p || p === '~') return '~';
+        let parts = (p.startsWith('~') ? p : `${cwd}/${p}`).split('/').filter(Boolean);
+        const outp = [];
+        for (const s of parts) {
+          if (s === '.') continue;
+          if (s === '..') { if (outp.length > 1) outp.pop(); continue; }
+          outp.push(s);
+        }
+        return outp.join('/').replace(/\/$/, '') || '~';
+      };
+      const readFile = (path) => {
+        const name = path.split('/').pop();
+        const dir = path.slice(0, -(name.length + 1)) || '~';
+        if (!FS[dir]?.includes(name)) return null;
+        if (dir === '~/resume') {
+          const j = C.jobs.find((x) => `${x.id}.txt` === name);
+          return [`# ${j.company}`, ...j.roles.flatMap((r) => ['', `## ${r.title} (${r.dates})`, ...r.bullets.map((b) => `- ${b}`)])].join('\n');
+        }
+        if (dir.startsWith('~/photos')) return { photo: name };
+        switch (name) {
+          case 'README.txt': return 'Welcome to DanOS! Type `help` for commands, or `open about` to meet Dan.';
+          case 'about.txt': return C.bio.join('\n\n');
+          case 'values.txt': return C.values.map((v) => `* ${v.title}\n${v.bullets.map((b) => `  - ${b}`).join('\n')}`).join('\n\n');
+          case 'jokes.txt': { const j = C.jokes[Math.floor(Math.random() * C.jokes.length)]; return `${j.q}\n${j.a}`; }
+          case 'contact.txt': return `LinkedIn:  ${C.links.linkedin}\nInstagram: ${C.links.instagram}\nOr type: open mail`;
+          default: return null;
+        }
+      };
+
+      const appAliases = { about: 'about', resume: 'resume', photos: 'photos', lightbox: 'photos', telescope: 'telescope', music: 'music', tapedeck: 'music', mail: 'mail', contact: 'mail', values: 'values', prefs: 'values', terminal: 'terminal', dino: 'dinorun', game: 'dinorun', trash: 'trash', readme: 'readme', finder: 'finder' };
+
+      const cmds = {
+        help() {
+          print('DanOS shell (dadsh). Commands:');
+          [['ls [dir]', 'list files'], ['cd <dir>', 'change directory'], ['cat <file>', 'print a file'], ['open <app|file>', 'open an app (about, resume, photos, telescope, music, mail, values, dino)'],
+            ['whoami', 'who are you?'], ['neofetch', 'system info'], ['joke', 'a dad joke, freshly brewed'], ['clear', 'clear the screen'], ['history', 'command history']]
+            .forEach(([c, d]) => print(`  ${c.padEnd(18)}${d}`));
+          print('There are a few more. Chase rabbits.', 'dim');
+        },
+        ls(args) {
+          const all = args.includes('-a') || args.includes('-la');
+          const target = resolve(args.filter((a) => !a.startsWith('-'))[0] || '.');
+          const items = FS[target];
+          if (!items) return print(`ls: ${target}: No such file or directory`, 'err');
+          print([...(all && target === '~' ? ['.', '..', '.secrets'] : []), ...items].join('   '));
+        },
+        cd(args) {
+          const target = resolve(args[0] || '~');
+          if (!FS[target]) return print(`cd: no such directory: ${args[0]}`, 'err');
+          cwd = target;
+          setPrompt();
+        },
+        pwd() { print(cwd.replace('~', '/home/guest')); },
+        cat(args) {
+          if (!args[0]) return print('cat: missing file. Meow?', 'err');
+          if (args[0].includes('.secrets')) return print('cat: .secrets: Permission denied. Nice try though. 🔒', 'err');
+          const f = readFile(resolve(args[0]));
+          if (f == null) return print(`cat: ${args[0]}: No such file`, 'err');
+          if (f.photo) { print(`cat: ${args[0]}: binary file. Try: open ${args[0]}`, 'err'); return; }
+          f.split('\n').forEach((l) => print(l));
+        },
+        open(args) {
+          const a = (args[0] || '').toLowerCase();
+          if (!a) return print('open: what should I open? Try `open about`', 'err');
+          if (appAliases[a]) { open(appAliases[a]); return print(`Opening ${DanOS.apps[appAliases[a]].title}…`); }
+          const f = readFile(resolve(args[0]));
+          if (f?.photo) {
+            const p = C.photos.find((x) => x.file === f.photo);
+            open(p.cat === 'space' ? 'telescope' : 'photos', { cat: p.cat });
+            return print(`Opening ${f.photo}…`);
+          }
+          const job = C.jobs.find((j) => resolve(args[0]).endsWith(`${j.id}.txt`));
+          if (job) { open('resume', { job: job.id }); return print(`Opening ${job.company}…`); }
+          print(`open: can’t open ${args[0]}`, 'err');
+        },
+        whoami() { print('guest. But the person behind this machine is Dan Berman: IT leader, musician, photographer, space nerd, dad.'); },
+        neofetch() {
+          const years = new Date().getFullYear() - 2010;
+          const art = [
+            '               __   ',
+            '              / _)  ',
+            '     .-^^^-/ /     ',
+            '  __/       /      ',
+            ' <__.|_|-|_|       ',
+            '                   ',
+            '                   ',
+            '                   ',
+          ];
+          const info = [
+            'dan@danosaur', '------------', 'OS: DanOS 26.12 "Cretaceous"', 'Host: Dan Berman',
+            'Kernel: Head of IT @ SandboxAQ', `Uptime: ${years} years in IT`, 'Shell: dadsh (jokes enabled)',
+            'Packages: Okta, Jamf, Python, Ruby, ☕',
+          ];
+          art.forEach((l, k) => print(l + '  ' + (info[k] || ''), k < 5 ? 'green' : ''));
+        },
+        joke() {
+          const j = C.jokes[Math.floor(Math.random() * C.jokes.length)];
+          print(j.q);
+          setTimeout(() => { print(j.a, 'green'); out.scrollTop = out.scrollHeight; }, 900);
+        },
+        clear() { out.replaceChildren(); },
+        history() { hist.forEach((c, k) => print(`  ${String(k + 1).padStart(3)}  ${c}`)); },
+        date() { print(new Date().toString()); },
+        uptime() { print(`up ${new Date().getFullYear() - 2010} years in IT, load average: coffee, coffee, coffee`); },
+        echo(args) { print(args.join(' ')); },
+        sudo(args) {
+          if (args.join(' ').includes('make me a sandwich')) return print('Okay. 🥪');
+          print('guest is not in the sudoers file. This incident will be reported (to Dan, who will laugh).', 'err');
+        },
+        rm(args) { print(args.includes('-rf') ? 'rm: Nice try. DanOS has backups. Dan is an IT person.' : 'rm: Permission denied', 'err'); },
+        man(args) { if (args[0] === 'dan') { print('DAN(1)'); print('NAME:  dan - IT leader, musician, photographer, space nerd'); print('BUGS:  Tells dad jokes. Will not be fixed.'); } else print(`No manual entry for ${args[0] || 'nothing'}`); },
+        ping(args) { const host = args[0] || 'dan'; print(`PING ${host}: 64 bytes, time=1 dad joke`); },
+        coffee() { print('☕ Brewing… Error 418: I’m a teapot.'); },
+        play() { open('dinorun'); print('Launching Dino Run…'); },
+        dino() { cmds.play(); },
+        hire() { open('mail'); print('Excellent idea. Opening Mail…'); },
+        exit() { DanOS.close('terminal'); },
+        apps() { Object.values(DanOS.apps).forEach((a) => printLink(`  ${a.title}`, () => open(a.id))); },
+      };
+
+      const run = (line) => {
+        print(promptEl.textContent + line, 'echo');
+        const trimmed = line.trim();
+        if (!trimmed) return;
+        hist.push(trimmed);
+        hi = hist.length;
+        const [cmd, ...args] = trimmed.split(/\s+/);
+        if (cmd === 'hire' && args[0] === 'dan') return cmds.hire();
+        const fn = cmds[cmd.toLowerCase()];
+        if (fn) fn(args);
+        else print(`dadsh: command not found: ${cmd}. Try \`help\`.`, 'err');
+      };
+
+      input.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') { run(input.value); input.value = ''; out.scrollTop = out.scrollHeight; }
+        else if (e.key === 'ArrowUp') { if (hi > 0) input.value = hist[--hi]; e.preventDefault(); }
+        else if (e.key === 'ArrowDown') { input.value = hi < hist.length - 1 ? hist[++hi] : (hi = hist.length, ''); e.preventDefault(); }
+        else if (e.key === 'Tab') {
+          e.preventDefault();
+          const v = input.value;
+          const parts = v.split(/\s+/);
+          const last = parts.pop();
+          const pool = parts.length ? (FS[cwd] || []).concat(Object.keys(appAliases)) : Object.keys(cmds);
+          const m = pool.filter((x) => x.startsWith(last));
+          if (m.length === 1) input.value = [...parts, m[0]].join(' ');
+          else if (m.length > 1) print(m.join('   '), 'dim');
+        } else if (e.key === 'l' && e.ctrlKey) { e.preventDefault(); cmds.clear(); }
+      });
+
+      setPrompt();
+      print('Last login: just now on ttys000');
+      print('Welcome to DanOS. Type `help` to get started.', 'green');
+      setTimeout(() => input.focus(), 50);
+    },
+  });
+
+  // ---------------- Trash (dad jokes) ----------------
+  register({
+    id: 'trash', title: 'Trash', icon: 'trash', accent: 'var(--G)', dock: 99,
+    w: 480, h: 420, fx: 0.85, fy: 0.6,
+    render(body) {
+      body.classList.add('trashcan');
+      const items = h('div', { class: 'files' }, C.jokes.map((j) =>
+        h('button', {
+          class: 'file',
+          onclick: async () => {
+            const r = await dialog({ title: j.file, text: j.q, icon: 'readme', buttons: ['Close', 'Why?'] });
+            if (r === 'Why?') dialog({ title: j.file, text: j.a, icon: 'dino', buttons: ['Groan'] });
+          },
+        }, Sprites.img('readme', 2, ''), h('span', {}, j.file))));
+      body.append(
+        h('div', { class: 'lb-bar' },
+          h('span', { class: 'muted' }, `${C.jokes.length} items (dad jokes)`),
+          h('button', { class: 'btn small', onclick: () => dialog({ title: 'Can’t empty Trash', text: 'These jokes are recyclable. Dan reuses them daily.', icon: 'trash' }) }, 'Empty Trash')),
+        items,
+      );
+    },
+  });
+
+  // ---------------- Welcome sticky note ----------------
+  register({
+    id: 'readme', title: 'Welcome.txt', deskLabel: 'Welcome.txt', icon: 'readme', accent: 'var(--o)', desktop: 2,
+    winClass: 'sticky', w: 340, h: 380, fx: 0.92, fy: 0.08, minW: 260,
+    render(body) {
+      body.classList.add('note', 'pad');
+      body.append(
+        h('h2', {}, 'Welcome to DanOS!'),
+        h('p', {}, 'Hi, I’m Dan. This is my corner of the internet, dressed up as a tiny pixel computer.'),
+        h('ul', {},
+          h('li', {}, 'Click icons in the dock to open apps.'),
+          h('li', {}, 'Drag windows by their title bars.'),
+          h('li', {}, 'Open the Terminal and type ', h('code', {}, 'help'), '.'),
+          h('li', {}, 'A dinosaur is hiding on the desktop.')),
+        h('p', {}, 'In a hurry? ', h('button', { class: 'linklike', onclick: () => open('resume') }, 'Résumé'), ' · ', h('button', { class: 'linklike', onclick: () => open('mail') }, 'Contact')),
+      );
+    },
+  });
+
+  // ---------------- DanOS HD (Finder of all apps) ----------------
+  register({
+    id: 'finder', title: 'DanOS HD', icon: 'hd', desktop: 1,
+    w: 520, h: 360, fx: 0.5, fy: 0.4,
+    render(body) {
+      body.classList.add('pad');
+      body.append(h('div', { class: 'files big' }, DanOS.order.filter((id) => id !== 'finder').map((id) => {
+        const a = DanOS.apps[id];
+        return h('button', { class: 'file', onclick: () => open(id) }, Sprites.img(a.icon, 3, ''), h('span', {}, a.title));
+      })));
+    },
+  });
+})();
