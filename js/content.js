@@ -166,6 +166,17 @@ window.Content = {
     { cat: 'space', file: 'space-1.jpg', target: 'M27 · DUMBBELL NEBULA', ra: '19h 59m 36s', dec: '+22° 43′ 16″', note: 'Planetary nebula in Vulpecula, ~1,360 light-years away' },
   ],
 
+  // Tapedeck: Dan's favorite bands. Track IDs are iTunes track IDs; titles,
+  // previews and store links are fetched from Apple at runtime.
+  bands: [
+    { name: 'Death Cab for Cutie', color: 'B', tracks: [966379417, 966379420, 718938270, 967446231, 718938137] },
+    { name: 'Future Islands', color: 'r', tracks: [791124024, 791124035, 1195221963, 6766567537, 791124028] },
+    { name: 'Beach Fossils', color: 't', tracks: [1370896161, 1370817378, 1208633909, 1208634136, 1669579483] },
+    { name: 'Alvvays', color: 'o', tracks: [1651310198, 1651326697, 1651269402, 1651326696, 1651310195] },
+    { name: 'Youth Lagoon', color: 'p', tracks: [1185722509, 1185722402, 1185722611, 1185722504, 1658414247] },
+    { name: 'Monster Rally', color: 'e', tracks: [1652323022, 1593731188, 1593731737, 1652323017, 1593729747] },
+  ],
+
   // `ask` is the button that gets the punchline (default: “Why?”).
   jokes: [
     { file: 'udp_joke.txt', q: 'Want to hear a UDP joke?', a: 'I’d tell you, but you might not get it.', ask: 'Sure!' },

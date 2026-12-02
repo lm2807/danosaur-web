@@ -236,55 +236,103 @@
   });
 
   // ---------------- Music ----------------
+  // Dan's favorite bands. Pick a tape, play 30-second iTunes previews.
   register({
     id: 'music', title: 'Tapedeck', icon: 'music', accent: 'var(--r)', dock: 5,
-    w: 460, h: 520, fx: 0.62, fy: 0.3, minW: 320,
+    w: 480, h: 660, fx: 0.62, fy: 0.2, minW: 320,
     render(body, w) {
       body.classList.add('tapedeck', 'pad');
-      const label = h('div', { class: 'tape-label' });
+      const P = Sprites.PAL;
+      const label = h('div', { class: 'tape-label' }, 'INSERT A TAPE');
       const tape = h('div', { class: 'tape' },
         label,
         h('div', { class: 'reels' }, h('i', { class: 'reel' }), h('div', { class: 'tape-window' }), h('i', { class: 'reel' })));
       const viz = h('canvas', { class: 'viz px', width: 64, height: 20, 'aria-hidden': 'true' });
+      const bar = h('i');
       const playBtn = h('button', { class: 'btn', 'aria-label': 'Play' }, '▶');
+      const store = h('a', { class: 'am-link', target: '_blank', rel: 'noopener', hidden: true }, ' Listen on Apple Music');
+      const bandsEl = h('div', { class: 'bands', role: 'tablist', 'aria-label': 'Bands' });
       const list = h('ol', { class: 'tracks' });
       body.append(
         tape,
         viz,
+        h('div', { class: 'tape-progress', 'aria-hidden': 'true' }, bar),
         h('div', { class: 'tape-ctl' },
           h('button', { class: 'btn', 'aria-label': 'Previous track', onclick: () => go(-1) }, '⏮'),
           playBtn,
           h('button', { class: 'btn', 'aria-label': 'Next track', onclick: () => go(1) }, '⏭')),
+        store,
+        h('div', { class: 'tape-h' }, 'Dan’s favorite bands'),
+        bandsEl,
         list,
-        h('p', { class: 'muted small' }, 'Placeholder chiptunes, composed by DanOS. Dan’s real music coming soon.'),
+        h('p', { class: 'muted small center' }, '30-second previews provided courtesy of iTunes.'),
       );
+
+      let cat = null, band = Music.last.band, cur = -1;
+      const tracksOf = (b) => Content.bands[b].tracks.map((id) => cat[id]).filter(Boolean);
       const sync = () => {
-        const t = Music.tracks[Music.current];
-        label.textContent = `SIDE A · ${t.title}`;
+        const t = Music.track;
+        label.textContent = t ? `SIDE A · ${t.artist} · ${t.title}` : 'INSERT A TAPE';
         playBtn.textContent = Music.playing ? '⏸' : '▶';
         playBtn.setAttribute('aria-label', Music.playing ? 'Pause' : 'Play');
         tape.classList.toggle('playing', Music.playing);
-        list.querySelectorAll('li').forEach((li, k) => li.classList.toggle('current', k === Music.current));
+        if (t) { store.href = t.url; store.hidden = false; store.setAttribute('aria-label', `Listen to ${t.title} on Apple Music`); }
+        bandsEl.querySelectorAll('button').forEach((b, k) => b.setAttribute('aria-selected', String(k === band)));
+        list.querySelectorAll('li').forEach((li) => li.classList.toggle('current', +li.dataset.id === t?.id));
       };
-      Music.tracks.forEach((t, k) => list.append(h('li', {},
-        h('button', { onclick: () => { Music.play(k); sync(); } }, t.title, h('span', { class: 'muted' }, t.length)))));
-      playBtn.addEventListener('click', () => { Music.playing ? Music.pause() : Music.play(Music.current); sync(); });
-      const go = (d) => { Music.play((Music.current + d + Music.tracks.length) % Music.tracks.length); sync(); };
+      const showBand = (b) => {
+        band = b;
+        const ts = tracksOf(b);
+        list.replaceChildren(...ts.map((t, k) => h('li', { 'data-id': t.id },
+          h('button', { class: 'track', onclick: () => play(k) }, h('span', {}, t.title), h('span', { class: 'muted small' }, t.album)),
+          h('a', { class: 'am-mini', href: t.url, target: '_blank', rel: 'noopener', title: 'Open in Apple Music', 'aria-label': `Open ${t.title} in Apple Music` }, '↗'))));
+        sync();
+      };
+      const play = (k) => {
+        const ts = tracksOf(band);
+        if (!ts.length) return;
+        cur = (k + ts.length) % ts.length;
+        Music.last = { band, k: cur };
+        Music.play(ts[cur]);
+      };
+      const go = (d) => { if (cat) play((cur < 0 ? Music.last.k : cur) + d); };
+      playBtn.addEventListener('click', () => {
+        if (!cat) return;
+        if (Music.track) Music.toggle(); else play(0);
+      });
+      Content.bands.forEach((b, k) => bandsEl.append(h('button', {
+        class: 'band', role: 'tab', style: `--band:var(--${b.color})`,
+        onclick: () => { showBand(k); play(0); },
+      }, b.name)));
+      const off = Music.on((type) => {
+        if (type === 'ended' && cat) {
+          const n = tracksOf(band).length;
+          if (cur >= 0 && cur < n - 1) { play(cur + 1); return; }
+        }
+        if (type === 'error') label.textContent = 'TAPE JAMMED · TRY ANOTHER';
+        else sync();
+      });
+      w.cleanup.push(off);
+
+      list.append(h('li', {}, h('p', { class: 'muted small center' }, 'Loading tapes…')));
+      Music.catalog().then((c) => { cat = c; if (Music.track) cur = Music.last.k; showBand(band); })
+        .catch(() => list.replaceChildren(h('li', {}, h('p', { class: 'muted small center' }, 'Couldn’t reach iTunes. Try again in a bit.'))));
       sync();
-      // Visualizer
+
+      // Equalizer + tape progress
       const vx = viz.getContext('2d');
       let raf;
       const draw = () => {
-        vx.fillStyle = Sprites.PAL.k;
+        vx.fillStyle = P.k;
         vx.fillRect(0, 0, 64, 20);
-        const bins = Music.levels(16);
-        bins.forEach((v, k) => {
+        Music.levels(16).forEach((v, k) => {
           const hgt = Math.round(v * 18);
           for (let y = 0; y < hgt; y++) {
-            vx.fillStyle = y > 13 ? Sprites.PAL.r : y > 8 ? Sprites.PAL.y : Sprites.PAL.l;
+            vx.fillStyle = y > 13 ? P.r : y > 8 ? P.y : P.l;
             vx.fillRect(k * 4, 19 - y, 3, 1);
           }
         });
+        bar.style.width = `${Music.progress() * 100}%`;
         raf = requestAnimationFrame(draw);
       };
       draw();

@@ -1,41 +1,29 @@
-// Tiny Web Audio chiptune player. Notes are written as "C5:2 r:1 ..."
-// where the number is a length in eighth notes (8 per bar).
+// DanOSaur audio: the boot chime (Web Audio) and the Tapedeck player, which
+// streams Apple's 30-second iTunes previews of Dan's favorite bands.
+// Apple's rules for previews: stream them from Apple (never download or
+// re-host), credit iTunes, and link each track to its store page.
 window.Music = (() => {
-  let ctx, master, analyser, timer;
-  const voicesState = [];
-  const api = { tracks: [], current: 0, playing: false };
+  let ctx, analyser, audio, live = false;
+  const api = { playing: false, track: null, last: { band: 0, k: 0 } };
+  const listeners = new Set();
+  const emit = (type) => listeners.forEach((f) => f(type));
+  api.on = (f) => { listeners.add(f); return () => listeners.delete(f); };
 
+  function ensure() {
+    if (ctx) return;
+    ctx = new (window.AudioContext || window.webkitAudioContext)();
+    analyser = ctx.createAnalyser();
+    analyser.fftSize = 256;
+    analyser.smoothingTimeConstant = 0.7;
+    analyser.connect(ctx.destination);
+  }
+
+  // ---------- Boot chime ----------
   const NOTE = { C: 0, 'C#': 1, D: 2, 'D#': 3, E: 4, F: 5, 'F#': 6, G: 7, 'G#': 8, A: 9, 'A#': 10, B: 11 };
   const freq = (n) => {
     const m = /^([A-G]#?)(\d)$/.exec(n);
     return 440 * Math.pow(2, (12 * (+m[2] + 1) + NOTE[m[1]] - 69) / 12);
   };
-  const parse = (s) => s.trim().split(/\s+/).map((t) => { const [n, l] = t.split(':'); return [n, +(l || 1)]; });
-  const rep = (s, n) => Array(n).fill(s).join(' ');
-
-  function ensure() {
-    if (ctx) return;
-    ctx = new (window.AudioContext || window.webkitAudioContext)();
-    master = ctx.createGain();
-    master.gain.value = 0.5;
-    analyser = ctx.createAnalyser();
-    analyser.fftSize = 64;
-    master.connect(analyser);
-    analyser.connect(ctx.destination);
-  }
-
-  let noiseBuf;
-  function noise() {
-    if (!noiseBuf) {
-      noiseBuf = ctx.createBuffer(1, ctx.sampleRate * 0.2, ctx.sampleRate);
-      const d = noiseBuf.getChannelData(0);
-      for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
-    }
-    const s = ctx.createBufferSource();
-    s.buffer = noiseBuf;
-    return s;
-  }
-
   function tone(f, t, dur, wave, vol) {
     const o = ctx.createOscillator();
     const g = ctx.createGain();
@@ -45,86 +33,10 @@ window.Music = (() => {
     g.gain.linearRampToValueAtTime(vol, t + 0.005);
     g.gain.setValueAtTime(vol * 0.7, t + Math.min(0.05, dur * 0.3));
     g.gain.linearRampToValueAtTime(0, t + dur * 0.95);
-    o.connect(g).connect(master);
+    o.connect(g).connect(ctx.destination);
     o.start(t);
     o.stop(t + dur);
   }
-
-  function drum(kind, t) {
-    if (kind === 'k') {
-      const o = ctx.createOscillator(), g = ctx.createGain();
-      o.frequency.setValueAtTime(150, t);
-      o.frequency.exponentialRampToValueAtTime(40, t + 0.12);
-      g.gain.setValueAtTime(0.5, t);
-      g.gain.exponentialRampToValueAtTime(0.001, t + 0.15);
-      o.connect(g).connect(master);
-      o.start(t); o.stop(t + 0.16);
-    } else {
-      const s = noise(), g = ctx.createGain(), f = ctx.createBiquadFilter();
-      f.type = 'highpass';
-      f.frequency.value = kind === 'h' ? 7000 : 1500;
-      const len = kind === 'h' ? 0.04 : 0.12;
-      g.gain.setValueAtTime(kind === 'h' ? 0.12 : 0.25, t);
-      g.gain.exponentialRampToValueAtTime(0.001, t + len);
-      s.connect(f).connect(g).connect(master);
-      s.start(t); s.stop(t + len);
-    }
-  }
-
-  function schedule() {
-    const t = api.tracks[api.current];
-    const eighth = 30 / t.bpm;
-    const ahead = ctx.currentTime + 0.15;
-    for (const v of voicesState) {
-      while (v.next < ahead) {
-        const [n, len] = v.notes[v.i];
-        const dur = len * eighth;
-        if (n !== 'r') {
-          if (v.wave === 'drums') drum(n, v.next);
-          else tone(freq(n), v.next, dur, v.wave, v.vol);
-        }
-        v.next += dur;
-        v.i = (v.i + 1) % v.notes.length;
-      }
-    }
-  }
-
-  api.play = (k = api.current) => {
-    ensure();
-    ctx.resume();
-    api.pause();
-    api.current = k;
-    const t = api.tracks[k];
-    const start = ctx.currentTime + 0.05;
-    voicesState.length = 0;
-    for (const v of t.voices) voicesState.push({ ...v, notes: parse(v.notes), i: 0, next: start });
-    api.playing = true;
-    timer = setInterval(schedule, 40);
-    schedule();
-  };
-
-  api.pause = () => {
-    clearInterval(timer);
-    api.playing = false;
-    if (master) {
-      // Cut any already-scheduled notes.
-      const old = master;
-      old.gain.setValueAtTime(0, ctx.currentTime);
-      master = ctx.createGain();
-      master.gain.value = 0.5;
-      master.connect(analyser);
-      setTimeout(() => old.disconnect(), 400);
-    }
-  };
-
-  api.levels = (n) => {
-    if (!analyser || !api.playing) return Array(n).fill(0);
-    const data = new Uint8Array(analyser.frequencyBinCount);
-    analyser.getByteFrequencyData(data);
-    return Array.from({ length: n }, (_, i) => data[i + 1] / 255);
-  };
-
-  // Boot chime: a warm major arpeggio.
   api.chime = () => {
     try {
       ensure();
@@ -135,39 +47,98 @@ window.Music = (() => {
     } catch { /* no audio */ }
   };
 
-  // ---- Tracks ----
-  const bassBar = (root) => rep(`${root}2:2 ${root}3:2`, 2);
-  api.tracks = [
-    {
-      title: 'Boot Sequence', length: '0:15', bpm: 132,
-      voices: [
-        { wave: 'square', vol: 0.09, notes: 'C5:2 E5:2 G5:2 E5:2  F5:2 A5:2 C6:4  B5:2 G5:2 D5:2 G5:2  C6:6 r:2  A5:2 F5:2 C5:2 F5:2  G5:2 E5:2 C5:4  D5:2 F5:2 A5:2 B5:2  C6:6 r:2' },
-        { wave: 'triangle', vol: 0.22, notes: ['C', 'F', 'G', 'C', 'F', 'C', 'G', 'C'].map(bassBar).join(' ') },
-        { wave: 'drums', notes: rep('k:2 h:2 s:2 h:2', 8) },
-      ],
-    },
-    {
-      title: 'Andromeda Lullaby', length: '0:23', bpm: 84,
-      voices: [
-        { wave: 'square', vol: 0.04, notes: rep('A4 C5 E5 C5 A4 C5 E5 C5  F4 A4 C5 A4 F4 A4 C5 A4  G4 C5 E5 C5 G4 C5 E5 C5  G4 B4 D5 B4 G4 B4 D5 B4', 2) },
-        { wave: 'triangle', vol: 0.2, notes: 'E5:8 F5:8 E5:4 G5:4 D5:8 A5:8 F5:6 E5:2 E5:4 C5:4 B4:8' },
-        { wave: 'triangle', vol: 0.18, notes: rep('A2:8 F2:8 C3:8 G2:8', 2) },
-      ],
-    },
-    {
-      title: 'Dad Joke Blues', length: '0:24', bpm: 120,
-      voices: (() => {
-        const walk = { C: 'C3 E3 G3 A3 A#3 A3 G3 E3', F: 'F3 A3 C4 D4 D#4 D4 C4 A3', G: 'G3 B3 D4 E4 F4 E4 D4 B3' };
-        const riff = { C: 'C5 D#5 E5:2 G5:2 r:2', F: 'F5 G#5 A5:2 C6:2 r:2', G: 'G5 A#5 B5:2 D6:2 r:2' };
-        const form = ['C', 'C', 'C', 'C', 'F', 'F', 'C', 'C', 'G', 'F', 'C', 'G'];
-        return [
-          { wave: 'square', vol: 0.07, notes: form.map((c) => riff[c]).join(' ') },
-          { wave: 'triangle', vol: 0.22, notes: form.map((c) => walk[c]).join(' ') },
-          { wave: 'drums', notes: rep('k:2 h:1 h:1 s:2 h:2', 12) },
-        ];
-      })(),
-    },
-  ];
+  // ---------- Catalog (iTunes lookup) ----------
+  let catalog = null;
+  api.catalog = () => catalog || (catalog = (async () => {
+    const KEY = 'danos.music.catalog';
+    try {
+      const c = JSON.parse(sessionStorage.getItem(KEY));
+      if (c && Date.now() - c.at < 6 * 3600e3) return c.data;
+    } catch { /* no cache */ }
+    const ids = Content.bands.flatMap((b) => b.tracks);
+    const r = await fetch(`https://itunes.apple.com/lookup?id=${ids.join(',')}&entity=song&country=US`);
+    if (!r.ok) throw new Error(`HTTP ${r.status}`);
+    const data = {};
+    for (const t of (await r.json()).results) {
+      if (!t.previewUrl) continue;
+      data[t.trackId] = {
+        id: t.trackId, title: t.trackName, artist: t.artistName, album: t.collectionName,
+        preview: t.previewUrl, url: t.trackViewUrl, art: t.artworkUrl100,
+      };
+    }
+    try { sessionStorage.setItem(KEY, JSON.stringify({ at: Date.now(), data })); } catch { /* private mode */ }
+    return data;
+  })().catch((e) => { catalog = null; throw e; }));
+
+  // ---------- Playback ----------
+  // Previews are CORS-enabled, so they normally run through an analyser and
+  // the equalizer shows the real music. If that ever fails, fall back to a
+  // plain <audio> element and a pretend equalizer.
+  function makeAudio(withAnalyser) {
+    audio?.pause();
+    const a = new Audio();
+    a.preload = 'auto';
+    live = false;
+    if (withAnalyser) {
+      try {
+        ensure();
+        a.crossOrigin = 'anonymous';
+        ctx.createMediaElementSource(a).connect(analyser);
+        live = true;
+      } catch { a.removeAttribute('crossorigin'); }
+    }
+    const sync = (type) => { api.playing = !a.paused && !a.ended; emit(type); };
+    a.addEventListener('play', () => sync('play'));
+    a.addEventListener('pause', () => sync('pause'));
+    a.addEventListener('ended', () => sync('ended'));
+    a.addEventListener('error', () => {
+      if (live && api.track) { // retry without the analyser
+        makeAudio(false);
+        start(api.track);
+      } else sync('error');
+    });
+    audio = a;
+    return a;
+  }
+  function start(track) {
+    api.track = track;
+    audio.src = track.preview;
+    audio.play().catch(() => {});
+    emit('track');
+  }
+  api.play = (track) => {
+    if (!audio) makeAudio(true);
+    if (ctx) ctx.resume();
+    start(track);
+  };
+  api.toggle = () => {
+    if (!audio || !api.track) return;
+    if (audio.paused) { ctx?.resume(); audio.play().catch(() => {}); } else audio.pause();
+  };
+  api.pause = () => audio?.pause();
+  api.progress = () => (audio && audio.duration ? audio.currentTime / audio.duration : 0);
+
+  // Equalizer levels, 0–1, spread over a roughly logarithmic frequency scale.
+  let fake = [];
+  api.levels = (n) => {
+    if (!api.playing) return Array(n).fill(0);
+    if (live) {
+      const data = new Uint8Array(analyser.frequencyBinCount);
+      analyser.getByteFrequencyData(data);
+      const top = data.length * 0.7;
+      return Array.from({ length: n }, (_, i) => {
+        const a = Math.floor(Math.pow(top, i / n)), b = Math.max(a + 1, Math.floor(Math.pow(top, (i + 1) / n)));
+        let m = 0;
+        for (let j = a; j < b; j++) m = Math.max(m, data[j]);
+        return m / 255;
+      });
+    }
+    fake = Array.from({ length: n }, (_, i) => {
+      const target = Math.random() * (0.9 - (i / n) * 0.5);
+      return (fake[i] || 0) * 0.7 + target * 0.3;
+    });
+    return fake;
+  };
 
   return api;
 })();

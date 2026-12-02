@@ -351,10 +351,28 @@ img.portrait.real { object-fit: cover; }
 .viz { width: 256px; height: 80px; border: 2px solid var(--k); }
 .tape-ctl { display: flex; gap: 10px; }
 .tape-ctl .btn { min-width: 48px; font-size: 18px; }
-.tracks { list-style: none; padding: 0; margin: 0; width: 100%; max-width: 340px; border: 2px solid var(--k); }
+.tape-progress { width: 256px; max-width: 100%; height: 6px; margin-top: -6px; background: var(--d); border: 2px solid var(--k); box-sizing: content-box; }
+.tape-progress i { display: block; height: 100%; width: 0; background: var(--l); }
+.am-link { font-family: var(--font-px); font-size: 11px; color: var(--w); background: var(--k); padding: 4px 10px; text-decoration: none; margin-top: -4px; }
+.am-link::before { content: '♫'; }
+.am-link:hover { background: var(--r); }
+.tape-h { align-self: stretch; font-family: var(--font-px); font-size: 12px; padding-bottom: 4px; border-bottom: 2px dotted var(--g); margin-top: 4px; }
+.bands { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 8px; width: 100%; }
+.band {
+  text-align: left; padding: 6px 8px 6px 14px; background: var(--w); border: 2px solid var(--k); cursor: pointer;
+  box-shadow: inset 6px 0 0 var(--band), 2px 2px 0 var(--k); font-size: 15px; line-height: 1.2;
+}
+.band:hover { background: var(--y); }
+.band[aria-selected='true'] { background: var(--k); color: var(--w); }
+.tracks { list-style: none; padding: 0; margin: 0; width: 100%; border: 2px solid var(--k); }
+.tracks li { display: flex; align-items: stretch; }
 .tracks li + li { border-top: 2px solid var(--g); }
-.tracks button { width: 100%; display: flex; justify-content: space-between; padding: 5px 10px; background: none; border: 0; cursor: pointer; text-align: left; }
-.tracks li.current button { background: var(--k); color: var(--w); }
+.tracks .track { flex: 1; min-width: 0; display: flex; justify-content: space-between; align-items: baseline; gap: 10px; padding: 5px 10px; background: none; border: 0; cursor: pointer; text-align: left; }
+.tracks .track span:last-child { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tracks .track:hover { background: var(--y); }
+.tracks .am-mini { display: flex; align-items: center; padding: 0 10px; color: var(--G); text-decoration: none; border-left: 2px solid var(--g); }
+.tracks .am-mini:hover { background: var(--k); color: var(--w); }
+.tracks li.current .track { background: var(--k); color: var(--w); }
 .tracks li.current .muted { color: var(--g); }
 
 /* ---------- Mail ---------- */

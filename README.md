@@ -23,7 +23,7 @@ Useful URLs:
 | `js/sprites.js` | Pixel art as character grids. Outlines are added automatically |
 | `js/os.js` | Window manager, menu bar, dock, boot/login, wallpaper |
 | `js/apps.js` | About, Résumé, Values, Lightbox, Telescope, Tapedeck, Mail, Terminal, Trash, Welcome note, DanOSaur HD |
-| `js/music.js` | Web Audio chiptune player and boot chime |
+| `js/music.js` | Boot chime, and the Tapedeck player for 30-second iTunes previews (bands are in `content.js`) |
 | `js/blaster.js` | Ticket Blaster: side-scrolling shooter against IT issues |
 | `js/weather.js` | Menu-bar weather widget and Weather window (Open-Meteo, no API key) |
 | `functions/api/geo.js` | Cloudflare Pages Function: visitor location from Cloudflare's IP geolocation. Locally it 404s and the widget falls back to geojs.io, then ipapi.co |
@@ -34,6 +34,6 @@ Useful URLs:
 - [ ] Fastly dates: the live site says Feb 2022 – Oct 2023, the same as Marqeta. The prototype uses Mar 2021 – Feb 2022 (inferred). Confirm.
 - [ ] Full-resolution photos. Google only serves 480px copies.
 - [ ] Photo captions (`photos` in `content.js`), including the unidentified Telescope target.
-- [ ] Real music for the Tapedeck. Best legal option: 30-second iTunes Search API previews (no key, CORS works), streamed from Apple, labeled “provided courtesy of iTunes”, with an Apple Music link per track. YouTube embeds work for full songs, but the video player must stay visible. Hosting MP3s ourselves isn't allowed. Needs Dan's song list.
+- [x] Tapedeck plays 30-second iTunes previews of Dan's favorite bands. Apple's rules: stream from Apple only (no downloading or re-hosting), credit “courtesy of iTunes”, and link each track to its store page.
 - [ ] Contact form backend (Cloudflare Worker) to replace the Google Form.
 - [ ] Hosting: Cloudflare Pages on danosaur.com, plus a DNS cutover from Google Sites.
