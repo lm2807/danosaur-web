@@ -187,24 +187,24 @@ a { color: var(--B); }
 /* ---------- Dock ---------- */
 #dock {
   position: fixed; left: 50%; bottom: 12px; transform: translateX(-50%); z-index: 8000;
-  display: flex; align-items: flex-end; gap: 7px; padding: 9px 13px 7px;
+  display: flex; align-items: center; gap: 7px; padding: 10px 13px;
   background: rgba(244, 244, 244, 0.85); border: 2px solid var(--k); box-shadow: var(--shadow);
 }
 .dock-item {
-  position: relative; width: 57px; height: 64px; padding: 0; background: none; border: 0; cursor: pointer;
-  display: flex; flex-direction: column; align-items: center; justify-content: flex-start;
+  position: relative; width: 57px; height: 53px; padding: 0; background: none; border: 0; cursor: pointer;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
 }
-.dock-item img { width: 53px; height: auto; transition: transform 0.12s steps(3); }
+.dock-item img { display: block; width: 53px; height: auto; transition: transform 0.12s steps(3); }
 .dock-item:hover img, .dock-item:focus-visible img { transform: translateY(-9px); }
-.dock-item.running::after { content: ''; position: absolute; bottom: 0; width: 4px; height: 4px; background: var(--k); }
+.dock-item.running::after { content: ''; position: absolute; bottom: -8px; width: 4px; height: 4px; background: var(--k); }
 .dock-item.bounce img { animation: bounce 0.5s steps(4) 2; }
 @keyframes bounce { 50% { transform: translateY(-15px); } }
 .tip {
-  position: absolute; bottom: 77px; left: 50%; transform: translateX(-50%); display: none; white-space: nowrap;
+  position: absolute; bottom: 70px; left: 50%; transform: translateX(-50%); display: none; white-space: nowrap;
   background: var(--k); color: var(--w); font-family: var(--font-px); font-size: 11px; padding: 3px 7px;
 }
 .dock-item:hover .tip, .dock-item:focus-visible .tip { display: block; }
-.dock-sep { width: 2px; align-self: stretch; background: var(--G); margin: 4px 4px 9px; }
+.dock-sep { width: 2px; align-self: stretch; background: var(--G); margin: 2px 4px; }
 
 /* ---------- Boot / login ---------- */
 .boot {
@@ -407,7 +407,7 @@ img.portrait.real { object-fit: cover; }
   #desktop-icons { right: 10px; top: calc(var(--menubar-h) + 12px); gap: 12px; }
   #dock {
     left: 0; right: 0; bottom: 0; transform: none; overflow-x: auto; justify-content: flex-start;
-    border-width: 2px 0 0; box-shadow: none; padding: 8px 10px calc(6px + env(safe-area-inset-bottom));
+    border-width: 2px 0 0; box-shadow: none; padding: 10px 10px calc(10px + env(safe-area-inset-bottom));
   }
   .dock-item { flex: none; }
   .tip { display: none !important; }
