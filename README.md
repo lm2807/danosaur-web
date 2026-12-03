@@ -30,6 +30,7 @@ Useful URLs:
 | `js/extinction.js` | Konami code (or `extinct` in the Terminal): dino stampede, asteroid, GAME OVER, restart |
 | `js/weather.js` | Menu-bar weather widget and Weather window (Open-Meteo, no API key) |
 | `functions/api/geo.js` | Cloudflare Pages Function: visitor location from Cloudflare's IP geolocation. Locally it 404s and the widget falls back to geojs.io, then ipapi.co |
+| `_redirects` | Cloudflare Pages redirects: the old Google Sites paths (/work, /photo, /contact) open the matching app |
 | `scripts/deploy.sh` | Deploys the committed files (HEAD) to Cloudflare Pages, project `danosaur` on the lm2807 account. `--preview` deploys a preview branch |
 | `assets/` | Photos (480px copies from the current site) and portrait |
 
