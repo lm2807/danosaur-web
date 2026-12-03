@@ -61,17 +61,44 @@
       const minY = 2010, maxY = now.getFullYear() + (now.getMonth() + 1) / 12;
       const pct = (y) => ((y - minY) / (maxY - minY)) * 100;
       const path = h('span', { class: 'f-path' });
+      // The bars grow in proportion to each job's length but never shrink
+      // below their label (flexbox does the fudging), and the year ticks
+      // follow the bars, so a short stint like Fastly still reads.
       const timeline = h('div', { class: 'timeline', 'aria-label': 'Career timeline' });
-      for (const j of C.jobs) {
+      const knots = [];
+      let at = minY;
+      for (const j of [...C.jobs].sort((x, y) => x.start - y.start)) {
         const end = j.end ?? maxY;
-        timeline.append(h('button', {
+        if (j.start > at + 0.01) timeline.append(h('i', { class: 'tl-gap', style: `flex-grow:${j.start - at}` }));
+        const seg = h('button', {
           class: 'tl-seg', 'data-id': j.id, title: j.company,
-          style: `left:${pct(j.start)}%;width:${pct(end) - pct(j.start)}%;background:${j.color}`,
+          style: `flex-grow:${end - j.start};background:${j.color}`,
           onclick: () => show(j.id),
-        }, h('span', {}, j.company)));
+        }, h('span', {}, j.company));
+        knots.push([j.start, seg, 'left'], [end, seg, 'right']);
+        timeline.append(seg);
+        at = end;
       }
       const ticks = h('div', { class: 'tl-ticks', 'aria-hidden': 'true' });
-      for (let y = 2010; y <= now.getFullYear(); y += 2) ticks.append(h('span', { style: `left:${pct(y)}%` }, y));
+      const tickEls = [];
+      for (let y = 2010; y <= now.getFullYear(); y += 2) {
+        const t = h('span', { style: `left:${pct(y)}%` }, y);
+        tickEls.push([y, t]);
+        ticks.append(t);
+      }
+      const placeTicks = () => {
+        const W = timeline.clientWidth;
+        if (!W) return;
+        const pts = [[minY, 0], ...knots.map(([y, el, side]) => [y, el.offsetLeft + (side === 'right' ? el.offsetWidth : 0)]), [maxY, W]];
+        for (const [y, t] of tickEls) {
+          const k = Math.max(1, pts.findIndex(([py]) => py >= y));
+          const [y0, x0] = pts[k - 1], [y1, x1] = pts[k];
+          t.style.left = `${x0 + ((y - y0) / (y1 - y0 || 1)) * (x1 - x0)}px`;
+        }
+      };
+      const ro = new ResizeObserver(placeTicks);
+      ro.observe(timeline);
+      w.cleanup.push(() => ro.disconnect());
 
       const side = h('nav', { class: 'f-side', 'aria-label': 'Companies' },
         h('div', { class: 'f-head' }, 'Work history'),

@@ -249,9 +249,10 @@ img.portrait.real { object-fit: cover; }
 .finder { display: flex; flex-direction: column; }
 .f-toolbar { flex: none; padding: 6px 12px; border-bottom: 2px solid var(--k); font-family: var(--font-px); font-size: 11px; background: var(--w); }
 .tl-wrap { flex: none; padding: 10px 14px 4px; border-bottom: 2px solid var(--k); background: var(--k); }
-.timeline { position: relative; height: 22px; }
+.timeline { position: relative; height: 22px; display: flex; }
+.tl-gap { flex: 0 1 0; }
 .tl-seg {
-  position: absolute; top: 0; height: 22px; border: 2px solid var(--k); padding: 0 4px; cursor: pointer; overflow: hidden;
+  flex: 0 1 0; min-width: max-content; height: 22px; border: 2px solid var(--k); padding: 0 4px; cursor: pointer; overflow: hidden;
   font-family: var(--font-px); font-size: 10px; color: var(--k); text-align: left; white-space: nowrap;
 }
 .tl-seg.current { outline: 2px solid var(--w); outline-offset: 0; z-index: 1; }
