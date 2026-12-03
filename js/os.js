@@ -554,6 +554,32 @@ window.DanOS = (() => {
   // Moon (which opens the Telescope on Luna). Positions are fractions of the
   // wallpaper, filled in by drawWallpaper().
   const wallFx = {};
+
+  // Chasing marquee bulbs: two lit, two dim, stepping around the outline.
+  const marquee = {
+    step: 0, cv: null, bulbs: [],
+    draw() {
+      if (!this.cv) return;
+      const g = this.cv.getContext('2d'), P = Sprites.PAL;
+      g.clearRect(0, 0, this.cv.width, this.cv.height);
+      this.bulbs.forEach(([x, y], i) => {
+        const ph = (i + this.step) % 4;
+        g.fillStyle = ph === 0 ? P.w : ph === 1 ? P.y : P.o;
+        g.fillRect(x, y, 1, 1);
+      });
+    },
+  };
+  function startSignFx() {
+    if (reduced()) return;
+    setInterval(() => { marquee.step = (marquee.step + 3) % 4; marquee.draw(); }, 420);
+    // Now and then the neon stutters, like real neon does.
+    const flicker = () => {
+      const n = $('.fx-neon');
+      if (n) { n.classList.remove('flicker'); void n.offsetWidth; n.classList.add('flicker'); }
+      setTimeout(flicker, 9000 + Math.random() * 14000);
+    };
+    setTimeout(flicker, 6000);
+  }
   function layoutWallFx() {
     let layer = $('#wall-fx');
     if (!layer) {
@@ -571,6 +597,19 @@ window.DanOS = (() => {
         style: `left:${pc(x)};top:${pc(y)};width:${pc(2 * r)}`,
         onclick: () => open('telescope', luna && { file: luna.file }),
       }));
+    }
+    if (wallFx.sign) {
+      const { x, y, w, h: hh, px, py, bulbs, neon } = wallFx.sign;
+      const at = `left:${pc(x)};top:${pc(y)};width:${pc(w * px)};height:${pc(hh * py)}`;
+      const bulbCv = h('canvas', { class: 'fx-bulbs', width: w, height: hh, style: at });
+      const neonCv = h('canvas', { class: 'fx-neon', width: w, height: hh, style: at });
+      const g = neonCv.getContext('2d');
+      g.fillStyle = '#ff5a6e';
+      for (const [xx, yy] of neon) g.fillRect(xx, yy, 1, 1);
+      layer.append(bulbCv, neonCv);
+      marquee.cv = bulbCv;
+      marquee.bulbs = bulbs;
+      marquee.draw();
     }
     if (wallFx.stag) {
       const { rows, x, y, px, py } = wallFx.stag;
@@ -1031,14 +1070,33 @@ window.DanOS = (() => {
           ground(sx + xx, by + yy, edge ? ((xx + yy) % 2 ? P.y : P.o) : P.k);
         }
       }
+      // Red neon: PDX, and a smaller OR underneath, like OREGON on the real one.
       const GLYPHS = {
         P: ['###.', '#..#', '#..#', '###.', '#...', '#...'],
         D: ['###.', '#..#', '#..#', '#..#', '#..#', '###.'],
         X: ['#...#', '.#.#.', '..#..', '..#..', '.#.#.', '#...#'],
+        O: ['.##.', '#..#', '#..#', '.##.'],
+        R: ['###', '#.#', '##.', '#.#'],
       };
-      [...'PDX'].forEach((ch, i) => GLYPHS[ch].forEach((row, yy) => [...row].forEach((px, xx) => {
-        if (px === '#') ground(sx + 3 + i * 5 + xx, by + 6 + yy, P.r);
-      })));
+      const neon = [];
+      const word = (text, x0, y0, gap) => {
+        let x = x0;
+        for (const ch of text) {
+          GLYPHS[ch].forEach((row, yy) => [...row].forEach((px, xx) => { if (px === '#') neon.push([x + xx, y0 + yy]); }));
+          x += GLYPHS[ch][0].length + gap;
+        }
+      };
+      word('PDX', 3, 4, 1);
+      word('OR', 7, 11, 1);
+      for (const [xx, yy] of neon) ground(sx + xx, by + yy, P.r);
+      // The bulbs, in order around the outline (by angle from the middle),
+      // so the overlay can chase lights around them.
+      const bulbs = [];
+      for (let yy = 0; yy < bh; yy++)
+        for (let xx = 0; xx < bw; xx++)
+          if (inside(xx, yy) && (!inside(xx - 1, yy) || !inside(xx + 1, yy) || !inside(xx, yy - 1) || !inside(xx, yy + 1))) bulbs.push([xx, yy]);
+      bulbs.sort((a, b) => Math.atan2(a[1] - bh / 2, a[0] - bw / 2) - Math.atan2(b[1] - bh / 2, b[0] - bw / 2));
+      wallFx.sign = { x: sx / W, y: by / H, w: bw, h: bh, px: 1 / W, py: 1 / H, bulbs, neon };
       // Steel legs down to the roof
       for (let i = 0; i < legs; i++) for (const lx of [4, bw - 6]) ground(sx + lx, by + bh + i, P.G);
       // The stag, leaping up and to the right off the board's top-right corner:
@@ -1106,6 +1164,7 @@ window.DanOS = (() => {
     buildDesktop();
     drawWallpaper();
     startTwinkle();
+    startSignFx();
     let t;
     addEventListener('resize', () => { clearTimeout(t); t = setTimeout(drawWallpaper, 150); });
 

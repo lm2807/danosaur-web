@@ -35,6 +35,11 @@ a { color: var(--B); }
 .fx-moon { border-radius: 50%; aspect-ratio: 1; transform: translate(-50%, -50%); }
 .fx-moon:focus-visible, .fx-stag:focus-visible { outline: 2px dashed var(--y); outline-offset: 2px; }
 .fx-stag canvas { display: block; width: 100%; height: 100%; image-rendering: pixelated; }
+#wall-fx > canvas { position: absolute; image-rendering: pixelated; }
+.fx-bulbs { filter: drop-shadow(0 0 2px rgba(255, 205, 117, 0.75)); }
+.fx-neon { filter: drop-shadow(0 0 1.5px #ff4d63) drop-shadow(0 0 4px rgba(255, 77, 99, 0.45)); }
+.fx-neon.flicker { animation: neon-flicker 0.7s steps(1); }
+@keyframes neon-flicker { 0%, 30%, 60% { opacity: 0.25; } 15%, 45%, 100% { opacity: 1; } }
 .fx-nose { position: absolute; background: #ff4d63; box-shadow: 0 0 4px 2px rgba(255, 77, 99, 0.7); animation: nose-glow 2.4s ease-in-out infinite; }
 @keyframes nose-glow { 50% { box-shadow: 0 0 7px 3px rgba(255, 77, 99, 0.9); } }
 @media (prefers-reduced-motion: reduce) { .fx-nose { animation: none; } .fx-stag.leap { animation: none; } }
