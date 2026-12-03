@@ -37,3 +37,7 @@ Useful URLs:
 - [x] Tapedeck plays 30-second iTunes previews of Dan's favorite bands. Apple's rules: stream from Apple only (no downloading or re-hosting), credit “courtesy of iTunes”, and link each track to its store page.
 - [ ] Contact form backend (Cloudflare Worker) to replace the Google Form.
 - [ ] Hosting: Cloudflare Pages on danosaur.com, plus a DNS cutover from Google Sites.
+
+## License
+
+The code is [MIT](LICENSE). The writing, photos and artwork about Dan (including the mascot) aren't covered by it.
