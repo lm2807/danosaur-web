@@ -45,7 +45,7 @@ Spoilers: the moon on the wallpaper is tonight's real phase (preview others with
 - [ ] Photo captions (`photos` in `content.js`), including the unidentified Telescope target.
 - [x] Tapedeck plays 30-second iTunes previews of Dan's favorite bands. Apple's rules: stream from Apple only (no downloading or re-hosting), credit “courtesy of iTunes”, and link each track to its store page.
 - [ ] Contact form backend (Cloudflare Worker) to replace the Google Form.
-- [ ] Hosting: Pages project `danosaur` is live at https://danosaur.pages.dev, and danosaur.com's DNS moved to Cloudflare (2026-12-03). Still to do: point danosaur.com and www at Pages (cutover from Google Sites).
+- [x] Hosting: Cloudflare Pages project `danosaur` (lm2807 account), live on danosaur.com since 2026-12-03. DNS moved from Hover to Cloudflare; www redirects to danosaur.com (a Redirect Rule).
 
 ## License
 
