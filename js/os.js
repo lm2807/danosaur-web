@@ -599,25 +599,34 @@ window.DanOS = (() => {
       }));
     }
     if (wallFx.sign) {
-      const { x, y, w, h: hh, nh, px, py, bulbs, neon } = wallFx.sign;
+      const { x, y, w, h: hh, nh, px, py, bulbs, pdx, or } = wallFx.sign;
       const at = (rows) => `left:${pc(x)};top:${pc(y)};width:${pc(w * px)};height:${pc(rows * py)}`;
       const bulbCv = h('canvas', { class: 'fx-bulbs', width: w, height: hh, style: at(hh) });
-      const neonCv = h('canvas', { class: 'fx-neon', width: w, height: nh, style: at(nh) }); // OR hangs below the board
-      const g = neonCv.getContext('2d');
-      g.fillStyle = '#ff5a6e';
-      for (const [xx, yy] of neon) g.fillRect(xx, yy, 1, 1);
-      layer.append(bulbCv, neonCv);
+      const tube = (cls, color, pts) => { // one neon color per layer, each with its own glow
+        const cv = h('canvas', { class: `fx-neon ${cls}`, width: w, height: nh, style: at(nh) }); // OR hangs below the board
+        const g = cv.getContext('2d');
+        g.fillStyle = color;
+        for (const [xx, yy] of pts) g.fillRect(xx, yy, 1, 1);
+        return cv;
+      };
+      layer.append(bulbCv, tube('white', '#ffffff', pdx), tube('red', '#ff5a6e', or));
       marquee.cv = bulbCv;
       marquee.bulbs = bulbs;
       marquee.draw();
     }
     if (wallFx.stag) {
-      const { rows, x, y, px, py } = wallFx.stag;
+      const { rows, x, y, px, py, overBoard } = wallFx.stag;
       const P = Sprites.PAL, dec = new Date().getMonth() === 11 || /[?&]xmas/.test(location.search);
       const cv = h('canvas', { width: rows[0].length + 2, height: rows.length + 2 });
       const g = cv.getContext('2d');
       const INK = { w: P.w, s: P.g };
       rows.forEach((row, yy) => [...row].forEach((ch, xx) => { if (INK[ch]) { g.fillStyle = INK[ch]; g.fillRect(xx + 1, yy + 1, 1, 1); } }));
+      // Over the board, a dark edge keeps the white stag apart from the white neon's glow.
+      const solid = (xx, yy) => INK[rows[yy - 1]?.[xx - 1]];
+      g.fillStyle = P.k;
+      for (let yy = 0; yy < cv.height; yy++)
+        for (let xx = 0; xx < cv.width; xx++)
+          if (overBoard(xx, yy) && !solid(xx, yy) && (solid(xx - 1, yy) || solid(xx + 1, yy) || solid(xx, yy - 1) || solid(xx, yy + 1))) g.fillRect(xx, yy, 1, 1);
       // Rudolph: a glowing neon nose on the tip of the snout (row 4).
       const nose = dec && h('i', { class: 'fx-nose', style: `left:${pc((rows[4].lastIndexOf('w') + 1) / cv.width)};top:${pc(5 / cv.height)};width:${pc(1 / cv.width)};height:${pc(1 / cv.height)}` });
       const stag = h('button', {
@@ -1081,17 +1090,19 @@ window.DanOS = (() => {
         O: ['.##.', '#..#', '#..#', '#..#', '.##.'],
         R: ['###', '#.#', '##.', '#.#', '#.#'],
       };
-      const neon = [];
       const word = (text, x0, y0, gap) => {
+        const out = [];
         let x = x0;
         for (const ch of text) {
-          GLYPHS[ch].forEach((row, yy) => [...row].forEach((px, xx) => { if (px === '#') neon.push([x + xx, y0 + yy]); }));
+          GLYPHS[ch].forEach((row, yy) => [...row].forEach((px, xx) => { if (px === '#') out.push([x + xx, y0 + yy]); }));
           x += GLYPHS[ch][0].length + gap;
         }
+        return out;
       };
-      word('PDX', 3, 5, 1); // centered between the top edge's dip and the OR
-      word('OR', OR_X, bh - 3, 1);
-      for (const [xx, yy] of neon) ground(sx + xx, by + yy, P.r);
+      const pdx = word('PDX', 3, 5, 1); // white, centered between the top edge's dip and the OR
+      const or = word('OR', OR_X, bh - 3, 1); // red
+      for (const [xx, yy] of pdx) ground(sx + xx, by + yy, P.w);
+      for (const [xx, yy] of or) ground(sx + xx, by + yy, P.r);
       // The bulbs, in order around the outline (by angle from the middle),
       // so the overlay can chase lights around them.
       const bulbs = [];
@@ -1099,7 +1110,7 @@ window.DanOS = (() => {
         for (let xx = 0; xx < bw; xx++)
           if (inside(xx, yy) && !gap(xx, yy) && (!inside(xx - 1, yy) || !inside(xx + 1, yy) || !inside(xx, yy - 1) || !inside(xx, yy + 1))) bulbs.push([xx, yy]);
       bulbs.sort((a, b) => Math.atan2(a[1] - bh / 2, a[0] - bw / 2) - Math.atan2(b[1] - bh / 2, b[0] - bw / 2));
-      wallFx.sign = { x: sx / W, y: by / H, w: bw, h: bh, nh: Math.max(...neon.map(([, y]) => y)) + 1, px: 1 / W, py: 1 / H, bulbs, neon };
+      wallFx.sign = { x: sx / W, y: by / H, w: bw, h: bh, nh: Math.max(...or.map(([, y]) => y)) + 1, px: 1 / W, py: 1 / H, bulbs, pdx, or };
       // Steel legs down to the roof
       for (let i = 0; i < legs; i++) for (const lx of [4, bw - 6]) ground(sx + lx, by + bh + i, P.G);
       // The stag, leaping up and to the right off the board's top-right corner:
@@ -1119,7 +1130,13 @@ window.DanOS = (() => {
         'w.....w..w.',
       ];
       // Drawn on its own layer (see wallFx) so it can jump when clicked.
-      wallFx.stag = { rows: STAG, x: (sx + bw - 11) / W, y: (by - STAG.length + 5) / H, px: 1 / W, py: 1 / H };
+      // It sits a row clear of the white PDX.
+      const stX = bw - 11, stY = 4 - STAG.length; // the stag's top-left, in board coordinates
+      // Which cells of the stag's layer (1px padding included) sit over the
+      // board's black face (not its bulbs), where the PDX glow could reach.
+      const face = (bx, byy) => inside(bx, byy) && inside(bx - 1, byy) && inside(bx + 1, byy) && inside(bx, byy - 1) && inside(bx, byy + 1);
+      const overBoard = (xx, yy) => face(stX + xx - 1, stY + yy - 1);
+      wallFx.stag = { rows: STAG, x: (sx + stX) / W, y: (by + stY) / H, px: 1 / W, py: 1 / H, overBoard };
     }
 
     beaconLights = beacons.map(([x, y]) => [x, y, css(P.r), css(at(x, y))]);

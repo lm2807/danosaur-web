@@ -37,7 +37,8 @@ a { color: var(--B); }
 .fx-stag canvas { display: block; width: 100%; height: 100%; image-rendering: pixelated; }
 #wall-fx > canvas { position: absolute; image-rendering: pixelated; }
 .fx-bulbs { filter: drop-shadow(0 0 2px rgba(255, 205, 117, 0.75)); }
-.fx-neon { filter: drop-shadow(0 0 1.5px #ff4d63) drop-shadow(0 0 4px rgba(255, 77, 99, 0.45)); }
+.fx-neon.red { filter: drop-shadow(0 0 1.5px #ff4d63) drop-shadow(0 0 4px rgba(255, 77, 99, 0.45)); }
+.fx-neon.white { filter: drop-shadow(0 0 1.5px rgba(255, 255, 255, 0.9)) drop-shadow(0 0 4px rgba(255, 228, 196, 0.5)); }
 .fx-neon.flicker { animation: neon-flicker 0.7s steps(1); }
 @keyframes neon-flicker { 0%, 30%, 60% { opacity: 0.25; } 15%, 45%, 100% { opacity: 1; } }
 .fx-nose { position: absolute; background: #ff4d63; box-shadow: 0 0 4px 2px rgba(255, 77, 99, 0.7); animation: nose-glow 2.4s ease-in-out infinite; }
