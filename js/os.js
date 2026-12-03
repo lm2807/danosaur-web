@@ -884,8 +884,7 @@ window.DanOS = (() => {
     const cityX = W * 0.6 - peakH * 1.05; // offset left of the mountain
     const tower = (dx, w, h, color, top) => ({ x: Math.round(cityX + dx * U), w: Math.max(3, Math.round(w * U)), h: Math.round(h * U), color, top });
     const SKYLINE = [
-      tower(-1.74, 0.4, 0.14, P.h, 'stag'), // White Stag building (sign drawn below)
-      tower(-1.32, 0.2, 0.46, P.d),
+      tower(-1.56, 0.4, 0.14, P.h, 'stag'), // White Stag building (sign drawn below)
       tower(-1.14, 0.22, 0.62, P.d, 'round'), // PacWest Center
       tower(-0.92, 0.2, 0.74, P.G, 'fox'), // Fox Tower
       tower(-0.74, 0.18, 0.5, P.n),
