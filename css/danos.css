@@ -508,9 +508,16 @@ body.quake > :not(#extinction, main), body.quake main > * { animation: quake 0.0
     left: 0; right: 0; bottom: 0; transform: none; overflow-x: auto; justify-content: flex-start;
     border-width: 2px 0 0; box-shadow: none; padding: 10px 10px calc(10px + env(safe-area-inset-bottom));
   }
-  .dock-item { flex: none; }
+  /* 2x icons (32px, whole pixels) with 44px tap targets, centered when they
+     fit; the auto margins keep the first icon reachable when they don't. */
+  #dock { gap: 4px; }
+  .dock-item { flex: none; width: 44px; height: 44px; }
+  .dock-item img { width: 32px; }
+  .dock-item:first-child { margin-left: auto; }
+  .dock-item:last-child { margin-right: auto; }
+  .dock-item.running::after { bottom: -6px; }
   .tip { display: none !important; }
-  #windows { bottom: calc(78px + env(safe-area-inset-bottom)); }
+  #windows { bottom: calc(66px + env(safe-area-inset-bottom)); }
   .win {
     left: 0 !important; top: 0 !important; width: 100% !important; height: 100% !important;
     border-width: 0 0 2px; box-shadow: none; min-width: 0;
