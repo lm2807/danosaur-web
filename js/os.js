@@ -885,7 +885,7 @@ window.DanOS = (() => {
     const tower = (dx, w, h, color, top) => ({ x: Math.round(cityX + dx * U), w: Math.max(3, Math.round(w * U)), h: Math.round(h * U), color, top });
     const SKYLINE = [
       tower(-1.56, 0.4, 0.14, P.h, 'stag'), // White Stag building (sign drawn below)
-      tower(-1.14, 0.22, 0.62, P.d, 'round'), // PacWest Center
+      tower(-1.14, 0.24, 0.62, P.d, 'pacwest'), // PacWest Center
       tower(-0.92, 0.2, 0.74, P.G, 'fox'), // Fox Tower
       tower(-0.74, 0.18, 0.5, P.n),
       tower(-0.58, 0.2, 0.76, P.t), // Park Avenue West
@@ -1028,8 +1028,28 @@ window.DanOS = (() => {
       beacons.push([b.x + Math.floor(ew / 2), top - 1]);
     };
 
+    // PacWest Center: continuous horizontal bands, silver aluminum alternating
+    // with dark ribbon glass, wrapping round its rounded corners. The corners
+    // are shaded like a curve: catching the light on the west, dark on the east.
+    const drawPacwest = (b) => {
+      const top = cityBase - b.h, w = b.w;
+      for (let yy = 0; yy < b.h + 4; yy++) {
+        const band = yy % 3 === 0; // one row of aluminum, two of glass
+        for (let xx = 0; xx < w; xx++) {
+          if (yy < 2 && (xx < 2 - yy || xx > w - 3 + yy)) continue; // rounded top corners
+          const x = b.x + xx, y = top + yy;
+          const edge = xx === 0 ? 'w' : xx === 1 ? 'W' : xx === w - 1 ? 'e' : xx === w - 2 ? 'E' : xx > w * 0.62 ? 'east' : '';
+          let c;
+          if (band) c = { w: P.g, W: P.w, e: P.d, E: P.G, east: P.G }[edge] || P.g; // aluminum, catching the light on the west corner
+          else c = { w: P.n, W: P.G, e: P.k, E: P.k }[edge] || (hash(x, y) < 0.16 ? P.y : edge === 'east' ? P.k : P.d); // glass, a few lit
+          ground(x, y, c);
+        }
+      }
+    };
+
     let stagAt = null;
     for (const b of SKYLINE) {
+      if (b.top === 'pacwest') { drawPacwest(b); continue; }
       if (b.top === 'pink') { drawPink(b); continue; }
       if (b.top === 'koin') { drawKoin(b); continue; }
       if (b.top === 'broadway') { drawBroadway(b); continue; }
@@ -1050,7 +1070,6 @@ window.DanOS = (() => {
           const x = b.x + xx, y = top + yy;
           let c = b.color;
           let inset = 0;
-          if (b.top === 'round' && yy < 2 && (xx < 2 - yy || xx > b.w - 3 + yy)) continue;
           if (b.top === 'fox' && yy < Math.round(roof * (1 - xx / (b.w - 1)) ** 2)) continue;
           if (b.top === 'barrel' && yy < roof && (xx - mid) ** 2 + (roof - yy) ** 2 > (b.w / 2) ** 2) continue;
           // Lit windows on the body
