@@ -633,6 +633,8 @@
           pool = [...(FS[dir] || [])];
           if (cmd === 'cd' || cmd === 'ls') pool = pool.filter((x) => x.endsWith('/'));
           if (cmd === 'cat' && dir === '~' && base.startsWith('.')) pool.push('.secrets');
+          // open handles apps, photos and résumé files, not the text files in ~.
+          if (cmd === 'open' && dir === '~') pool = pool.filter((x) => !x.endsWith('.txt'));
           if (cmd === 'open' && !dirPart) {
             const apps = Object.keys(appAliases);
             pool = [...pool.filter((x) => !apps.includes(x.replace(/\/$/, ''))), ...apps, ...C.photos.map((p) => p.file)];
