@@ -139,7 +139,7 @@
 
   // ---------------- Values (System Preferences) ----------------
   register({
-    id: 'values', title: 'Values', dockLabel: 'Values (System Preferences)', icon: 'prefs', accent: 'var(--g)', dock: 6,
+    id: 'values', title: 'Values', dockLabel: 'Values (System Preferences)', icon: 'compass', accent: 'var(--g)', dock: 6,
     w: 560, h: 440, fx: 0.4, fy: 0.3,
     render(body, w, args) {
       body.classList.add('prefs');

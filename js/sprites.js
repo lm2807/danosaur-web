@@ -463,22 +463,23 @@ window.Sprites = (() => {
     '................',
   ];
 
-  D.prefs = [
-    '................',
-    '......gggg......',
-    '..gg..gggg..gg..',
-    '..gggggggggggg..',
-    '...gggggggggg...',
-    '...gggGGGGggg...',
-    '.ggggGG..GGgggg.',
-    '.gggGG....GGggg.',
-    '.gggGG....GGggg.',
-    '.ggggGG..GGgggg.',
-    '...gggGGGGggg...',
-    '...gggggggggg...',
-    '..gggggggggggg..',
-    '..gg..gggg..gg..',
-    '......gggg......',
+  // Values: a compass with a heart at its center.
+  D.compass = [
+    '.......yy.......',
+    '.....yyyyyy.....',
+    '...yyywwwwyyy...',
+    '..yywwwddwwwyy..',
+    '..ywwwwddwwwwo..',
+    '.yywwwwddwwwwoo.',
+    '.ywwwwrrwrrwwwo.',
+    '.ywwwrrrrrrwwwo.',
+    '.yGwwrrrrrrwwGo.',
+    '.ywwwwrrrrwwwwo.',
+    '.yywwwwrrwwwwoo.',
+    '..ywwwwggwwwwo..',
+    '..yywwwggwwwoo..',
+    '...yywwwwwwoo...',
+    '.....oooooo.....',
     '................',
   ];
 
