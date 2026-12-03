@@ -81,8 +81,70 @@ window.Extinction = (() => {
     o.start(t0); o.stop(t0 + 2);
   }
 
+  // ---------- The asteroid ----------
+  // A lumpy, tumbling rock: shaded like a sphere lit from the upper left, with
+  // cratered bowls (dark floors, lit far walls), its leading face glowing red →
+  // white-hot from atmospheric entry, and a bright shock envelope ahead of it.
+  const BAYER = [[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]];
+  const LUMPS = [[2, 0.12, 1.1], [3, 0.09, 2.3], [5, 0.05, 0.4], [7, 0.03, 4.0]]; // [k, amount, phase]
+  const CRATERS = [[0.32, -0.28, 0.26], [-0.34, 0.18, 0.3], [0.08, 0.46, 0.17], [-0.38, -0.38, 0.15], [0.52, 0.22, 0.13], [-0.02, -0.02, 0.12]]; // [u, v, radius]
+  const LX = -0.55, LY = -0.62, LZ = 0.56; // light, toward the viewer from the upper left
+  function drawAsteroid(ctx, ax, ay, r, rot, dx, dy) {
+    const ROCK = [P.k, P.d, P.G, P.g];
+    const HOT = [P.r, P.o, P.y, P.w];
+    const px = (x, y, c) => { ctx.fillStyle = c; ctx.fillRect(Math.floor(ax) + x, Math.floor(ay) + y, 1, 1); };
+    const dith = (x, y, f, a, b) => (f > (BAYER[(y + 64) & 3][(x + 64) & 3] + 0.5) / 16 ? b : a);
+    if (r < 2.2) { // still far away: a bright point with a glow
+      px(0, 0, P.w);
+      for (const [x, y] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) px(x, y, r > 1.4 ? P.y : P.o);
+      return;
+    }
+    const cos = Math.cos(rot), sin = Math.sin(rot);
+    const R = Math.ceil(r * 1.4) + 2;
+    for (let y = -R; y <= R; y++)
+      for (let x = -R; x <= R; x++) {
+        const d = Math.hypot(x, y), th = Math.atan2(y, x);
+        const edge = r * LUMPS.reduce((m, [k, a, ph]) => m + a * Math.sin(k * (th - rot) + ph), 1);
+        const lead = d ? (x * dx + y * dy) / d : 0; // 1 = facing where it's headed
+        if (d > edge) { // the shock envelope hugs the leading side
+          const reach = 1 + r * 0.22 * Math.max(0, lead);
+          if (lead > 0.15 && d < edge + reach) {
+            const f = 1 - (d - edge) / reach;
+            px(x, y, f > 0.66 ? P.w : f > 0.33 ? dith(x, y, f * 1.5 - 0.5, P.o, P.y) : dith(x, y, f * 2.5, P.r, P.o));
+          }
+          continue;
+        }
+        const q = Math.min(1, d / edge), z = Math.sqrt(1 - q * q);
+        const nx = x / edge, ny = y / edge;
+        let lit = nx * LX + ny * LY + z * LZ; // -1..1
+        // Craters, in the rock's own (tumbling) frame
+        const u = (x * cos + y * sin) / r, v = (-x * sin + y * cos) / r;
+        for (const [cu, cv, cr] of CRATERS) {
+          const ou = (u - cu) / cr, ov = (v - cv) / cr, cd = Math.hypot(ou, ov);
+          if (cd > 1.25) continue;
+          // back to screen space for the light direction
+          const sx = ou * cos - ov * sin, sy = ou * sin + ov * cos;
+          const toward = -(sx * LX + sy * LY) / (Math.hypot(LX, LY) || 1); // > 0: far wall, facing the light
+          if (cd < 1) lit += 0.55 * toward * cd - 0.25;
+          else lit -= 0.4 * toward * (1.25 - cd) * 4; // raised rim catches light on the near side
+        }
+        lit += ((((Math.floor(ax) + x) * 73856093) ^ ((Math.floor(ay) + y) * 19349663)) % 7) * 0.012; // grit
+        const t = Math.max(0, Math.min(2.999, (lit + 0.35) * 2.2));
+        let c = dith(x, y, t - Math.floor(t), ROCK[Math.floor(t)], ROCK[Math.min(3, Math.floor(t) + 1)]);
+        // Entry heating on the leading face
+        // a crescent hugging the leading limb, white-hot at the very edge
+        const heat = (nx * dx + ny * dy) - 0.62 + Math.max(0, q - 0.7);
+        if (heat > 0) {
+          const ht = Math.min(2.999, heat * 4.2);
+          const hc = dith(x, y, ht - Math.floor(ht), HOT[Math.floor(ht)], HOT[Math.floor(ht) + 1]);
+          c = heat > 0.16 ? hc : dith(x, y, heat / 0.16, c, hc);
+        }
+        px(x, y, c);
+      }
+  }
+
   // ---------- The show ----------
-  const STAMPEDE = 5.2, IMPACT = 7.0, FLASH = 0.5; // seconds
+  const STAMPEDE = 5.2, ASTEROID = 3.8, IMPACT = 7.0, FLASH = 0.5; // seconds
 
   function start() {
     if (running) return;
@@ -101,11 +163,11 @@ window.Extinction = (() => {
     if (ac) {
       const t = ac.currentTime + 0.05;
       rumble(ac, t, IMPACT);
-      whoosh(ac, t + STAMPEDE - 0.6, IMPACT - STAMPEDE + 0.6);
+      whoosh(ac, t + ASTEROID, IMPACT - ASTEROID);
       boom(ac, t + IMPACT);
     }
 
-    const herd = [], dust = [], fire = [];
+    const herd = [], dust = [], fire = [], chunks = [];
     const imp = { x: W * 0.46, y: H * 0.62 };
     const from = { x: W * 0.84, y: H * 0.1 };
     let spawnDebt = 0, t0 = performance.now(), last = t0, raf, over = null;
@@ -156,34 +218,41 @@ window.Extinction = (() => {
         for (let i = dust.length - 1; i >= 0; i--) if (dust[i].life <= 0) dust.splice(i, 1);
         shake(Math.min(1, t / STAMPEDE) * 3 + (t > STAMPEDE ? 2 : 0));
 
-        // The asteroid: a speck in the sky that grows as it closes in.
-        if (t > STAMPEDE - 0.8) {
-          const u = Math.min(1, (t - (STAMPEDE - 0.8)) / (IMPACT - STAMPEDE + 0.8));
-          const e = u ** 2.2;
+        // The asteroid: a bright speck in the sky that grows into a tumbling,
+        // white-hot rock trailing fire, smoke and breakaway chunks.
+        if (t > ASTEROID) {
+          const u = Math.min(1, (t - ASTEROID) / (IMPACT - ASTEROID));
+          const e = u ** 1.9;
           const ax = from.x + (imp.x - from.x) * e, ay = from.y + (imp.y - from.y) * e;
-          const r = 0.6 + e * Math.min(W, H) * 0.16;
-          for (let i = 0; i < 3 + r; i++) {
+          const r = 0.8 + e * Math.min(W, H) * 0.17;
+          const spin = (t - ASTEROID) * 0.9;
+          const sp = Math.hypot(imp.x - from.x, imp.y - from.y), dx = (imp.x - from.x) / sp, dy = (imp.y - from.y) / sp;
+          // Tail: hot plasma off the trailing side, cooling into drifting smoke.
+          for (let i = 0; i < 2 + r * 0.8; i++) {
+            const side = (Math.random() * 2 - 1) * r * 0.85, back = r * (0.3 + Math.random() * 0.5);
+            const v = 0.5 + Math.random() * 1.4;
+            fire.push({ x: ax - dx * back - dy * side, y: ay - dy * back + dx * side, vx: -dx * v - dy * side * 0.01, vy: -dy * v + dx * side * 0.01, life: 30 + Math.random() * 30, max: 60 });
+          }
+          if (r > 6 && Math.random() < 0.06 * dt) { // a chunk breaks off
             const a = Math.random() * Math.PI * 2;
-            fire.push({ x: ax + Math.cos(a) * r * 0.8, y: ay + Math.sin(a) * r * 0.8, vx: (from.x - imp.x) / 300 * (0.5 + Math.random()), vy: (from.y - imp.y) / 300 * (0.5 + Math.random()), life: 10 + Math.random() * 14 });
+            chunks.push({ x: ax + Math.cos(a) * r * 0.7, y: ay + Math.sin(a) * r * 0.7, vx: -dx * 0.6 + Math.cos(a) * 0.4, vy: -dy * 0.6 + Math.sin(a) * 0.4, life: 50 });
           }
           for (const p of fire) {
             p.x += p.vx * dt; p.y += p.vy * dt; p.life -= dt;
-            ctx.fillStyle = p.life > 16 ? P.w : p.life > 11 ? P.y : p.life > 6 ? P.o : P.r;
-            ctx.fillRect(Math.floor(p.x), Math.floor(p.y), 1, 1);
+            p.vx *= 0.97; p.vy *= 0.97; // smoke slows and lingers
+            const age = 1 - p.life / p.max;
+            ctx.fillStyle = age < 0.12 ? P.w : age < 0.25 ? P.y : age < 0.4 ? P.o : age < 0.55 ? P.r : age < 0.75 ? P.G : P.d;
+            ctx.fillRect(Math.floor(p.x), Math.floor(p.y), age > 0.6 && p.life % 4 < 2 ? 2 : 1, 1);
           }
           for (let i = fire.length - 1; i >= 0; i--) if (fire[i].life <= 0) fire.splice(i, 1);
-          const R = Math.ceil(r);
-          for (let y = -R; y <= R; y++)
-            for (let x = -R; x <= R; x++) {
-              const q = Math.hypot(x, y) / r;
-              if (q > 1) continue;
-              const lead = (x * (imp.x - from.x) + y * (imp.y - from.y)) / (r * Math.hypot(imp.x - from.x, imp.y - from.y)); // facing the ground: glowing hot
-              let c = lead > 0.55 ? P.o : lead > 0.3 ? P.h : (q > 0.8 ? P.d : P.G);
-              const cr = ((Math.floor(ax + x) * 7 + Math.floor(ay + y) * 13) % 23);
-              if (cr < 2 && q < 0.8 && lead < 0.3) c = P.d; // craters
-              ctx.fillStyle = c;
-              ctx.fillRect(Math.floor(ax + x), Math.floor(ay + y), 1, 1);
-            }
+          for (const c of chunks) {
+            c.x += c.vx * dt; c.y += c.vy * dt; c.life -= dt;
+            fire.push({ x: c.x, y: c.y, vx: -dx * 0.3, vy: -dy * 0.3, life: 14, max: 22 });
+            ctx.fillStyle = P.G; ctx.fillRect(Math.floor(c.x), Math.floor(c.y), 2, 2);
+            ctx.fillStyle = P.o; ctx.fillRect(Math.floor(c.x + dx * 2), Math.floor(c.y + dy * 2), 1, 1);
+          }
+          for (let i = chunks.length - 1; i >= 0; i--) if (chunks[i].life <= 0) chunks.splice(i, 1);
+          drawAsteroid(ctx, ax, ay, r, spin, dx, dy);
         }
         raf = requestAnimationFrame(loop);
         return;
@@ -246,5 +315,5 @@ window.Extinction = (() => {
     }
   }, true);
 
-  return { start };
+  return { start, drawAsteroid }; // drawAsteroid is exposed for previews
 })();
