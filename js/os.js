@@ -891,7 +891,7 @@ window.DanOS = (() => {
       tower(-0.58, 0.2, 0.76, P.t), // Park Avenue West
       tower(-0.16, 0.22, 0.97, P.G, 'antenna'), // Wells Fargo Center
       tower(0.08, 0.24, 0.95, P.r, 'pink'), // Big Pink
-      tower(0.34, 0.18, 0.66, P.G, 'barrel'), // 1000 Broadway
+      tower(0.34, 0.21, 0.62, P.g, 'broadway'), // 1000 Broadway
       tower(0.52, 0.2, 0.52, P.d),
       tower(0.7, 0.16, 0.42, P.n),
       tower(-0.42, 0.27, 0.8, P.h, 'koin'), // KOIN Tower (drawn last: it sits in front)
@@ -962,9 +962,43 @@ window.DanOS = (() => {
     };
 
     const beacons = [];
+    // 1000 Broadway ("the Ban Roll-On building"): a pale stone grid with
+    // copper-tinted glass, a deep copper-glass slot up the middle, two
+    // wedding-cake setbacks near the top, a red granite base, and a rose drum
+    // capped by a white dome.
+    const drawBroadway = (b) => {
+      const top = cityBase - b.h, w = b.w, mid = (w - 1) / 2;
+      const tier1 = Math.round(b.h * 0.2), tier2 = Math.round(b.h * 0.42), base = Math.round(b.h * 0.86);
+      for (let yy = 0; yy < b.h + 4; yy++) {
+        const inset = yy < tier1 ? 2 : yy < tier2 ? 1 : 0;
+        const y = top + yy;
+        for (let xx = inset; xx < w - inset; xx++) {
+          const x = b.x + xx, east = xx >= w - 1 - inset;
+          let c;
+          if (Math.abs(xx - mid) < 1) c = hash(x, y) < 0.12 ? P.o : P.h; // the copper glass slot
+          else if (yy === tier1 || yy === tier2) c = east ? P.G : P.w; // setback ledges
+          else if (yy >= base) c = xx % 2 === 1 && yy % 2 === 0 ? P.k : P.h; // granite base
+          else if (xx % 2 === (inset % 2 ? 0 : 1) && yy % 2 === 1) c = hash(x, y) < 0.22 ? P.y : hash(y, x) < 0.3 ? P.o : P.h; // copper windows, some lit
+          else c = east ? P.G : P.g; // stone grid, east face in shade
+          ground(x, y, c);
+        }
+      }
+      // Rose drum and white dome on the top tier
+      const dw = Math.max(3, w - 6), dx0 = b.x + Math.round((w - dw) / 2);
+      for (let yy = 1; yy <= 2; yy++) for (let k = 0; k < dw; k++) ground(dx0 + k, top - yy, k === dw - 1 ? P.h : P.r);
+      const rr = dw / 2, cx = dx0 + rr - 0.5;
+      const inDome = (k, yy) => yy >= 0 && k >= 0 && k < dw && (k - (rr - 0.5)) ** 2 + (yy + 0.5) ** 2 <= rr * rr;
+      for (let yy = -1; yy <= Math.ceil(rr); yy++)
+        for (let k = -1; k <= dw; k++) {
+          if (inDome(k, yy)) ground(dx0 + k, top - 3 - yy, dx0 + k > cx ? P.g : P.w);
+          else if (yy >= 0 && (inDome(k - 1, yy) || inDome(k + 1, yy) || inDome(k, yy - 1))) ground(dx0 + k, top - 3 - yy, P.d); // rim, so it reads against Mt. Hood's snow
+        }
+    };
+
     let stagAt = null;
     for (const b of SKYLINE) {
       if (b.top === 'koin') { drawKoin(b); continue; }
+      if (b.top === 'broadway') { drawBroadway(b); continue; }
       if (b.top === 'antenna') {
         drawWells(b);
         const top = cityBase - b.h, cx = b.x + Math.floor((b.w - 1) / 2);
