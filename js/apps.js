@@ -171,7 +171,7 @@
   // ---------------- Lightbox (photos) ----------------
   register({
     id: 'photos', title: 'Lightbox', icon: 'camera', accent: 'var(--o)', dock: 3,
-    w: 800, h: 580, fx: 0.5, fy: 0.3, minW: 340,
+    w: 980, h: 720, fx: 0.5, fy: 0.3, minW: 340,
     keepOnEsc: false,
     render(body, w, args) {
       body.classList.add('lightbox');
@@ -201,14 +201,21 @@
         i = (i + list.length) % list.length;
         const p = list[i];
         viewer.hidden = false;
+        // The photo scales up to fill its frame (keeping its shape, so the
+        // white border hugs the picture); --ar comes from the image itself.
+        const img = h('img', { src: photoSrc(p), alt: p.caption || `${p.cat} photo by Dan Berman` });
+        const fit = () => { if (img.naturalWidth) img.style.setProperty('--ar', img.naturalWidth / img.naturalHeight); };
+        img.addEventListener('load', fit);
+        fit();
         viewer.replaceChildren(
           h('div', { class: 'v-bar' },
             h('button', { class: 'btn small', onclick: () => { viewer.hidden = true; } }, '▦ Grid'),
             h('span', {}, `${p.file.toUpperCase()}  ·  ${i + 1} / ${list.length}`),
-            h('span', {},
-              h('button', { class: 'btn small', 'aria-label': 'Previous photo', onclick: () => view(i - 1) }, '◀'),
-              h('button', { class: 'btn small', 'aria-label': 'Next photo', onclick: () => view(i + 1) }, '▶'))),
-          h('div', { class: 'v-img' }, h('img', { src: photoSrc(p), alt: p.caption || `${p.cat} photo by Dan Berman` })),
+            h('span', { class: 'v-bar-pad', 'aria-hidden': 'true' })),
+          h('div', { class: 'v-stage' },
+            h('button', { class: 'btn v-nav', 'aria-label': 'Previous photo', onclick: () => view(i - 1) }, '◀'),
+            h('div', { class: 'v-img' }, img),
+            h('button', { class: 'btn v-nav', 'aria-label': 'Next photo', onclick: () => view(i + 1) }, '▶')),
           h('div', { class: 'v-cap muted' }, p.caption || p.note || 'Caption coming soon.'),
         );
         w.viewIndex = i;
