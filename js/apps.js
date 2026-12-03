@@ -8,7 +8,7 @@
   // ---------------- About This Dan ----------------
   register({
     id: 'about', title: 'About This Dan', icon: 'about', accent: 'var(--b)', dock: 1,
-    w: 600, h: 680, fx: 0.06, fy: 0.1, minW: 320,
+    w: 660, h: 680, fx: 0.06, fy: 0.1, minW: 320, fit: true,
     render(body) {
       body.classList.add('about', 'pad');
       const cv = h('canvas', { class: 'px portrait', width: 48, height: 48, role: 'img', 'aria-label': 'Pixel portrait of Dan' });

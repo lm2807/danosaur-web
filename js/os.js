@@ -85,8 +85,10 @@ window.DanOS = (() => {
       if (isMobile() || !wins[w.id]) return;
       const { el } = w;
       el.style.height = 'auto';
-      const room = area().h - el.offsetTop - 8;
-      el.style.height = snap(Math.min(el.offsetHeight, room)) + 'px';
+      const need = el.offsetHeight, bottom = area().h - 8;
+      // Too tall where it is? Slide it up first, then clamp if it still won't fit.
+      if (el.offsetTop + need > bottom) el.style.top = snap(Math.max(8, bottom - need)) + 'px';
+      el.style.height = snap(Math.min(need, bottom - el.offsetTop)) + 'px';
     };
     fit();
     document.fonts?.ready.then(fit);
