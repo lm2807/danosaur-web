@@ -455,30 +455,76 @@
   // ---------------- Mail ----------------
   register({
     id: 'mail', title: 'Mail', dockLabel: 'Contact', icon: 'mail', accent: 'var(--e)', dock: 8,
-    w: 560, h: 520, fx: 0.5, fy: 0.3, minW: 320,
-    render(body) {
+    w: 560, h: 520, fx: 0.5, fy: 0.3, minW: 320, fit: true,
+    render(body, w) {
       body.classList.add('mail', 'pad');
+      const field = (label, attrs) => h('label', {}, h('span', {}, label), h('input', attrs));
+      const send = h('button', { class: 'btn primary', type: 'submit' }, 'Send ✉');
+      const check = h('div', { class: 'captcha' });
       const form = h('form', { class: 'compose' },
-        h('label', {}, h('span', {}, 'To:'), h('input', { value: 'Dan Berman', readonly: true })),
-        h('label', {}, h('span', {}, 'From:'), h('input', { name: 'email', type: 'email', placeholder: 'you@example.com', autocomplete: 'email', required: true })),
-        h('label', {}, h('span', {}, 'Subject:'), h('input', { name: 'subject', placeholder: 'Hi Dan!' })),
-        h('textarea', { name: 'message', rows: 7, placeholder: 'Say hello, ask a question, or tell me your best dad joke.', required: true }),
-        h('div', { class: 'btn-row' }, h('button', { class: 'btn primary', type: 'submit' }, 'Send ✉')),
+        field('To:', { value: 'Dan Berman', readonly: true, tabindex: -1 }),
+        field('Name:', { name: 'name', placeholder: 'Your name', autocomplete: 'name', required: true, maxlength: 100 }),
+        field('From:', { name: 'email', type: 'email', placeholder: 'you@example.com', autocomplete: 'email', required: true, maxlength: 200 }),
+        field('Subject:', { name: 'subject', placeholder: 'Hi Dan!', maxlength: 150 }),
+        h('textarea', { name: 'message', rows: 7, placeholder: 'Say hello, ask a question, or tell me your best dad joke.', required: true, maxlength: 5000 }),
+        // Honeypot: hidden from people, irresistible to bots.
+        h('input', { name: 'website', class: 'hp', tabindex: -1, autocomplete: 'off', 'aria-hidden': 'true' }),
+        h('div', { class: 'btn-row' }, check, send),
       );
-      form.addEventListener('submit', (e) => {
-        e.preventDefault();
-        dialog({
-          title: 'Prototype mailbox',
-          icon: 'mail',
-          html: `<p>This form doesn’t send anything yet. In the real site it’ll post to a tiny Cloudflare Worker.</p><p>For now, use <a href="${C.links.form}" target="_blank" rel="noopener">Dan’s contact form ↗</a>.</p>`,
+
+      // Cloudflare Turnstile proves the sender is human. Its script loads only
+      // when Mail opens. It usually passes without a click; when it does want
+      // one, the box appears beside the Send button.
+      const local = !/(^|\.)danosaur\.(com|pages\.dev)$/.test(location.hostname);
+      const SITEKEY = local ? '1x00000000000000000000AA' : '0x4AAAAAAGe14p-L3jAMpX8i'; // test key always passes
+      let widget = null, token = '', waiting = null;
+      const gotToken = (t) => { token = t; waiting?.(t); waiting = null; };
+      const mount = () => {
+        if (!check.isConnected || widget !== null) return;
+        widget = turnstile.render(check, {
+          sitekey: SITEKEY, action: 'contact', theme: 'light', appearance: 'interaction-only',
+          callback: gotToken, 'expired-callback': () => { token = ''; }, 'error-callback': () => { token = ''; },
         });
+      };
+      if (window.turnstile) mount();
+      else {
+        window.onTurnstileLoad = mount; // the newest Mail window, if it was reopened mid-load
+        if (!document.getElementById('turnstile-js')) document.head.append(h('script', { id: 'turnstile-js', async: true, src: 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit&onload=onTurnstileLoad' }));
+      }
+      w.cleanup.push(() => { if (widget !== null) try { turnstile.remove(widget); } catch { /* gone */ } });
+      // A token, waiting up to 20 s for Turnstile to finish if it hasn't yet.
+      const getToken = () => token ? Promise.resolve(token) : new Promise((res, rej) => {
+        waiting = res;
+        setTimeout(() => rej(new Error('timeout')), 20000);
       });
+
+      form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const data = Object.fromEntries(new FormData(form));
+        send.disabled = true;
+        send.textContent = 'Sending…';
+        let err = null;
+        try {
+          data.token = await getToken().catch(() => { throw new Error('The human check didn’t finish. Please try again.'); });
+          const r = await fetch('/api/contact', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(data) });
+          const j = await r.json().catch(() => ({ ok: false, error: 'The mail server is having a moment. Please try again later.' }));
+          if (!j.ok) err = j.error;
+        } catch (x) { err = x.message.startsWith('The') ? x.message : 'Couldn’t reach the mail server. Check your connection and try again.'; }
+        // Tokens are single-use: get a fresh one for the next send.
+        token = '';
+        if (widget !== null) try { turnstile.reset(widget); } catch { /* gone */ }
+        send.disabled = false;
+        send.textContent = 'Send ✉';
+        if (err) return dialog({ title: 'Not sent', icon: 'mail', text: err });
+        form.reset();
+        dialog({ title: 'Message sent', icon: 'mail', text: 'Thanks! Your message is on its way to Dan, and he’ll get back to you soon.' });
+      });
+
       body.append(
         h('div', { class: 'socials' },
           ext(C.links.linkedin, 'LinkedIn ↗'),
           ext(C.links.instagram, 'Instagram ↗'),
-          ext(C.links.github, 'GitHub ↗'),
-          ext(C.links.form, 'Contact form ↗')),
+          ext(C.links.github, 'GitHub ↗')),
         form,
       );
     },

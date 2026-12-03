@@ -30,6 +30,7 @@ Useful URLs:
 | `js/extinction.js` | Konami code (or `extinct` in the Terminal): dino stampede, asteroid, GAME OVER, restart |
 | `js/weather.js` | Menu-bar weather widget and Weather window (Open-Meteo, no API key) |
 | `functions/api/geo.js` | Cloudflare Pages Function: visitor location from Cloudflare's IP geolocation. Locally it 404s and the widget falls back to geojs.io, then ipapi.co |
+| `functions/api/contact.js` | Pages Function behind the Mail app: checks Cloudflare Turnstile, then forwards the message to Dan's Google Form (which logs it and emails him). Needs the `TURNSTILE_SECRET` and `CONTACT_FORM` secrets; for local testing put Turnstile's test secret and the form JSON in a gitignored `.dev.vars` and run `npx wrangler pages dev .` |
 | `_redirects` | Cloudflare Pages redirects: the old Google Sites paths (/work, /photo, /contact) open the matching app |
 | `scripts/deploy.sh` | Deploys the committed files (HEAD) to Cloudflare Pages, project `danosaur` on the lm2807 account. `--preview` deploys a preview branch |
 | `assets/` | Photos (480px copies from the current site) and portrait |
@@ -44,7 +45,7 @@ Spoilers: the moon on the wallpaper is tonight's real phase (preview others with
 - [ ] Full-resolution photos. Google only serves 480px copies.
 - [ ] Photo captions (`photos` in `content.js`), including the unidentified Telescope target.
 - [x] Tapedeck plays 30-second iTunes previews of Dan's favorite bands. Apple's rules: stream from Apple only (no downloading or re-hosting), credit “courtesy of iTunes”, and link each track to its store page.
-- [ ] Contact form backend (Cloudflare Worker) to replace the Google Form.
+- [x] Contact form: the Mail app sends through `functions/api/contact.js` (Turnstile, then the Google Form). The form's address is no longer on the site, but it was public before, so a fresh copy of the form would shut out bots that already know it.
 - [x] Hosting: Cloudflare Pages project `danosaur` (lm2807 account), live at www.danosaur.com since 2026-12-03. DNS moved from Hover to Cloudflare; danosaur.com redirects to www (a Redirect Rule in the dashboard).
 
 ## License

@@ -13,7 +13,6 @@ window.Content = {
     linkedin: 'https://www.linkedin.com/in/dan-berman-6327687/',
     instagram: 'https://www.instagram.com/cobermicus/',
     github: 'https://github.com/lm2807',
-    form: 'https://docs.google.com/forms/d/e/1FAIpQLScB59eewX2J0-GjK_HBEaBGqmoJEdjG9gbX8bYArHWgL4M8rA/viewform',
   },
 
   // start/end are decimal years, used for the timeline bar.

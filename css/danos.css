@@ -440,6 +440,10 @@ img.portrait.real { object-fit: cover; }
 .compose input, .compose textarea { border: 2px solid var(--k); padding: 6px 8px; background: #fff; width: 100%; }
 .compose input[readonly] { background: #e8ecf0; }
 .compose textarea { resize: vertical; margin-top: 4px; }
+.compose .hp { position: absolute; left: -9999px; width: 1px; height: 1px; opacity: 0; }
+.compose .btn-row { align-items: center; }
+.compose .captcha:empty { display: none; }
+.compose .captcha { margin-right: auto; }
 
 /* ---------- Terminal ---------- */
 .term { display: flex; flex-direction: column; font-family: var(--font-term); font-size: 20px; line-height: 1.15; color: var(--l); padding: 10px 12px; cursor: text; }
