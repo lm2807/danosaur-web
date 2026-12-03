@@ -798,7 +798,7 @@
             ? [h('li', {}, 'Tap icons in the dock to open apps.')]
             : [h('li', {}, 'Click icons in the dock to open apps.'), h('li', {}, 'Drag windows by their title bars.')]),
           h('li', {}, 'Open the Terminal and type ', h('code', {}, 'help'), '.'),
-          h('li', {}, 'A dinosaur is hiding on the desktop.')),
+          h('li', {}, 'A dinosaur is flying a spaceship somewhere on the desktop.')),
         h('p', { class: 'note-links' },
           h('button', { class: 'linklike', onclick: () => open('about') }, 'About me'), ' · ',
           h('button', { class: 'linklike', onclick: () => open('resume') }, 'Résumé'), ' · ',
