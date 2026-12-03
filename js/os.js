@@ -599,10 +599,10 @@ window.DanOS = (() => {
       }));
     }
     if (wallFx.sign) {
-      const { x, y, w, h: hh, px, py, bulbs, neon } = wallFx.sign;
-      const at = `left:${pc(x)};top:${pc(y)};width:${pc(w * px)};height:${pc(hh * py)}`;
-      const bulbCv = h('canvas', { class: 'fx-bulbs', width: w, height: hh, style: at });
-      const neonCv = h('canvas', { class: 'fx-neon', width: w, height: hh, style: at });
+      const { x, y, w, h: hh, nh, px, py, bulbs, neon } = wallFx.sign;
+      const at = (rows) => `left:${pc(x)};top:${pc(y)};width:${pc(w * px)};height:${pc(rows * py)}`;
+      const bulbCv = h('canvas', { class: 'fx-bulbs', width: w, height: hh, style: at(hh) });
+      const neonCv = h('canvas', { class: 'fx-neon', width: w, height: nh, style: at(nh) }); // OR hangs below the board
       const g = neonCv.getContext('2d');
       g.fillStyle = '#ff5a6e';
       for (const [xx, yy] of neon) g.fillRect(xx, yy, 1, 1);
@@ -1070,13 +1070,14 @@ window.DanOS = (() => {
           ground(sx + xx, by + yy, edge ? ((xx + yy) % 2 ? P.y : P.o) : P.k);
         }
       }
-      // Red neon: PDX, and a smaller OR underneath, like OREGON on the real one.
+      // Red neon: PDX, and a smaller OR straddling the bottom edge (the
+      // outline runs through its middle row), like OREGON on the real one.
       const GLYPHS = {
         P: ['###.', '#..#', '#..#', '###.', '#...', '#...'],
         D: ['###.', '#..#', '#..#', '#..#', '#..#', '###.'],
         X: ['#...#', '.#.#.', '..#..', '..#..', '.#.#.', '#...#'],
-        O: ['.##.', '#..#', '#..#', '.##.'],
-        R: ['###', '#.#', '##.', '#.#'],
+        O: ['.##.', '#..#', '#..#', '#..#', '.##.'],
+        R: ['###', '#.#', '##.', '#.#', '#.#'],
       };
       const neon = [];
       const word = (text, x0, y0, gap) => {
@@ -1087,7 +1088,7 @@ window.DanOS = (() => {
         }
       };
       word('PDX', 3, 4, 1);
-      word('OR', 7, 11, 1);
+      word('OR', 7, bh - 3, 1);
       for (const [xx, yy] of neon) ground(sx + xx, by + yy, P.r);
       // The bulbs, in order around the outline (by angle from the middle),
       // so the overlay can chase lights around them.
@@ -1096,7 +1097,7 @@ window.DanOS = (() => {
         for (let xx = 0; xx < bw; xx++)
           if (inside(xx, yy) && (!inside(xx - 1, yy) || !inside(xx + 1, yy) || !inside(xx, yy - 1) || !inside(xx, yy + 1))) bulbs.push([xx, yy]);
       bulbs.sort((a, b) => Math.atan2(a[1] - bh / 2, a[0] - bw / 2) - Math.atan2(b[1] - bh / 2, b[0] - bw / 2));
-      wallFx.sign = { x: sx / W, y: by / H, w: bw, h: bh, px: 1 / W, py: 1 / H, bulbs, neon };
+      wallFx.sign = { x: sx / W, y: by / H, w: bw, h: bh, nh: Math.max(...neon.map(([, y]) => y)) + 1, px: 1 / W, py: 1 / H, bulbs, neon };
       // Steel legs down to the roof
       for (let i = 0; i < legs; i++) for (const lx of [4, bw - 6]) ground(sx + lx, by + bh + i, P.G);
       // The stag, leaping up and to the right off the board's top-right corner:
