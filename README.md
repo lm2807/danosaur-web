@@ -26,9 +26,15 @@ Useful URLs:
 | `js/music.js` | Boot chime, and the Tapedeck player for 30-second iTunes previews (bands are in `content.js`) |
 | `js/blaster.js` | Ticket Blaster: side-scrolling shooter against IT issues |
 | `js/vendor/qrcode.js` | QR code generator for the dan.vcf business card (Kazuhiko Arase, MIT) |
+| `js/screensaver.js` | Screensaver after two idle minutes (desktop), also in the DanOSaur menu |
+| `js/extinction.js` | Konami code (or `extinct` in the Terminal): dino stampede, asteroid, GAME OVER, restart |
 | `js/weather.js` | Menu-bar weather widget and Weather window (Open-Meteo, no API key) |
 | `functions/api/geo.js` | Cloudflare Pages Function: visitor location from Cloudflare's IP geolocation. Locally it 404s and the widget falls back to geojs.io, then ipapi.co |
 | `assets/` | Photos (480px copies from the current site) and portrait |
+
+## Easter eggs
+
+Spoilers: the moon on the wallpaper is tonight's real phase (preview others with `?moon=0`–`1`) and opens the Telescope; the White Stag hops when clicked and wears a red nose all December; the Terminal has hidden commands (`sudo`, `man dan`, `coffee`, `hire dan`, `extinct`…); and ↑↑↓↓←→←→BA ends the world.
 
 ## TODO
 

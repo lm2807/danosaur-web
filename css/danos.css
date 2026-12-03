@@ -465,6 +465,26 @@ img.portrait.real { object-fit: cover; }
 #screensaver.on { opacity: 1; }
 #screensaver canvas { display: block; width: 100%; height: 100%; }
 
+/* ---------- Extinction (Konami code) ---------- */
+#extinction { position: fixed; inset: 0; z-index: 10001; cursor: none; }
+#extinction canvas { display: block; width: 100%; height: 100%; }
+#extinction.white { background: var(--w); cursor: pointer; }
+.gameover { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; color: var(--k); gap: 10px; padding: 16px; }
+.gameover h1 { font-family: var(--font-px); font-size: clamp(44px, 11vw, 140px); line-height: 1; margin: 0; letter-spacing: 0.04em; animation: gameover-in 0.6s steps(4) both; }
+.gameover p { font-family: var(--font-px); font-size: clamp(12px, 2vw, 18px); margin: 0; }
+.gameover .blink { margin-top: 28px; animation: blink 1.1s steps(1) infinite; }
+@keyframes gameover-in { from { transform: scale(2.4); opacity: 0; } }
+@keyframes blink { 50% { visibility: hidden; } }
+/* `translate` (not transform) so it stacks on the dock's centering; main's
+   children shake instead of main, which would re-anchor the fixed windows. */
+body.quake > :not(#extinction, main), body.quake main > * { animation: quake 0.09s steps(1) infinite; }
+@keyframes quake {
+  0% { translate: var(--quake, 0) 0; }
+  25% { translate: 0 var(--quake, 0); }
+  50% { translate: calc(var(--quake, 0) * -1) 0; }
+  75% { translate: 0 calc(var(--quake, 0) * -1); }
+}
+
 /* ---------- Ticket Blaster ---------- */
 .blaster { background: var(--k); color: var(--w); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; padding: 10px; }
 .blaster canvas { width: 100%; max-width: 720px; aspect-ratio: 240 / 135; height: auto; border: 2px solid var(--G); cursor: crosshair; touch-action: none; }

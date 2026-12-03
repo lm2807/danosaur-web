@@ -1130,7 +1130,7 @@ window.DanOS = (() => {
   }
 
   return {
-    h, brand, socials, register, open, close, focus, dialog, pixelPortrait, isMobile, store, state, start,
+    h, brand, socials, register, open, close, focus, dialog, pixelPortrait, isMobile, store, state, start, restart: boot,
     get activeId() { return activeId; },
     get wins() { return wins; },
     get apps() { return apps; },

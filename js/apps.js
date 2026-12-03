@@ -624,6 +624,7 @@
         dino() { cmds.play(); },
         hire() { open('mail'); print('Excellent idea. Opening Mail…'); },
         exit() { DanOS.close('terminal'); },
+        extinct() { print('Initiating extinction-level event… ☄️', 'err'); setTimeout(() => window.Extinction?.start(), 600); },
         apps() { Object.values(DanOS.apps).forEach((a) => printLink(`  ${a.title}`, () => open(a.id))); },
       };
 
