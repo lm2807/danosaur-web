@@ -78,6 +78,19 @@ window.DanOS = (() => {
     });
   }
   const snap = (n) => Math.round(n / 2) * 2;
+  // Grow (or shrink) a window to fit its content, within the desktop.
+  // Again once web fonts load, since they change the text's height.
+  function fitHeight(w) {
+    const fit = () => {
+      if (isMobile() || !wins[w.id]) return;
+      const { el } = w;
+      el.style.height = 'auto';
+      const room = area().h - el.offsetTop - 8;
+      el.style.height = snap(Math.min(el.offsetHeight, room)) + 'px';
+    };
+    fit();
+    document.fonts?.ready.then(fit);
+  }
 
   function open(id, args) {
     const def = apps[id];
@@ -108,6 +121,7 @@ window.DanOS = (() => {
     resizeWin(w, grip);
     el.addEventListener('pointerdown', () => focus(id), true);
     def.render(body, w, args);
+    if (def.fit) fitHeight(w);
     focus(id);
     zoomRects(id, el);
     setRunning(id, true);

@@ -787,7 +787,7 @@
   // ---------------- Welcome sticky note ----------------
   register({
     id: 'readme', title: 'Welcome.txt', deskLabel: 'Welcome.txt', icon: 'readme', accent: 'var(--o)', desktop: 2,
-    winClass: 'sticky', w: 340, h: 380, fx: 0.92, fy: 0.08, minW: 260,
+    winClass: 'sticky', w: 340, h: 380, fit: true, fx: 0.92, fy: 0.08, minW: 260,
     render(body) {
       body.classList.add('note', 'pad');
       body.append(
