@@ -236,13 +236,13 @@ window.DanOS = (() => {
   }
 
   // ---------- Dialogs ----------
-  function dialog({ title = 'DanOSaur', text, html, icon = 'mascot', buttons = ['OK'] }) {
+  function dialog({ title = 'DanOSaur', text, html, icon = 'logoM', buttons = ['OK'] }) {
     return new Promise((resolve) => {
       const prev = document.activeElement;
       const overlay = h('div', { class: 'modal-overlay' });
       const done = (v) => { overlay.remove(); prev?.focus?.(); resolve(v); };
       const box = h('div', { class: 'modal', role: 'alertdialog', 'aria-modal': 'true', 'aria-label': title },
-        h('div', { class: 'modal-icon' }, Sprites.img(icon, 3)),
+        h('div', { class: 'modal-icon' }, Sprites.img(icon, icon === 'logoM' ? 1 : 3)),
         h('div', { class: 'modal-text' },
           h('strong', {}, title),
           html ? h('div', { html }) : h('p', {}, text)),
@@ -446,7 +446,7 @@ window.DanOS = (() => {
     const bar = h('i');
     const msg = h('div', { class: 'boot-msg', 'aria-live': 'polite' }, 'Starting up…');
     b.append(
-      h('div', { class: 'boot-logo' }, Sprites.img('mascot', 6, 'DanOSaur')),
+      h('div', { class: 'boot-logo' }, Sprites.img('logoM', 3, 'DanOSaur')),
       h('div', { class: 'boot-title' }, brand()),
       h('div', { class: 'progress' }, bar),
       msg,

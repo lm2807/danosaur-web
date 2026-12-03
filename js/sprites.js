@@ -12,27 +12,6 @@ window.Sprites = (() => {
 
   const D = {};
 
-  // The Danosaur: T-rex in a ballcap and glasses (after the original site logo).
-  D.mascot = [
-    '....................',
-    '.......nnnn.........',
-    '......nnwnnn........',
-    '.....nnnnnnnnnnnn...',
-    '.....eeeeeeeeee.....',
-    '....eekkkkkkkkeee...',
-    '....eeeeeekcckeee...',
-    '....eeeeeekkkkeeee..',
-    '....eeeeeeeeeeeeee..',
-    '....eeeeewewewewee..',
-    '....eeeekkkkkkkk....',
-    '....eeeekkkkkkk.....',
-    '....eeeeewewewe.....',
-    '....eeeeeeeeeee.....',
-    '...eeeeeeeeee.e.....',
-    '...eeeeeeeeeeee.....',
-    '..eeeeeeeeeee.......',
-    '..eeeeeeeeeee.......',
-  ];
 
   // The danosaur.com logo (ringed T-rex in cap and shades), for the menu bar.
   // Drawn flat: the ring is its own outline.
@@ -64,7 +43,58 @@ window.Sprites = (() => {
     '.......kkkkkkkkkkkk.......',
     '.........kkkkkkkk.........',
   ];
-  const FLAT = new Set(['logo']);
+  // A medium (48px) version of the logo for the boot screen, dialogs and dan.vcf.
+  D.logoM = [
+    '..................kkkkkkkkkkkk..................',
+    '...............kkkkkkkkkkkkkkkkkk...............',
+    '.............kkkkkkkkkkkkkkkkkkkkkk.............',
+    '...........kkkkkkkkkkkkkkkkkkkkkkkkkk...........',
+    '..........kkkkkkkkwwwwwwwwwwwwkkkkkkkk..........',
+    '........kkkkkkkkwwwwwwwwwwwwwwwwkkkkkkkk........',
+    '.......kkkkkkkwwwwwwwwwwwwwwwwwwwwkkkkkkk.......',
+    '......kkkkkkwwwwwwwwwwwwwwwwwwwwwwwwkkkkkk......',
+    '.....kkkkkkwwwwwwwwwwwwwwwwwwwwwwwwwwkkkkkk.....',
+    '.....kkkkkwwwwwwkkkkkkwwwwwwwwwwwwwwwwkkkkk.....',
+    '....kkkkkwwwwkkkkkkkkkkwwwwwwwkwwwwwwwwkkkkk....',
+    '...kkkkkwwwwwkkkkkkkkkkkkkkkkkkwwwwwwwwwkkkkk...',
+    '...kkkkwwwwwkkkkkkkkkkkkkkkkkkwwwwwwwwwwwkkkk...',
+    '..kkkkkwwwwkkkkkkkkkkkkkkkkkkkwwwwwwwwwwwkkkkk..',
+    '..kkkkwwwwwkkkkkkkkkkkkkkkkkwwwwwwwwwwwwwwkkkk..',
+    '.kkkkkwwwwwkkkkkkkkkkkkkwwwkkkkwwwwwwwwwwwkkkkk.',
+    '.kkkkwwwwwwkkkkkkkwwwwwwwwwkkkkkkkkkkkkwwwwkkkk.',
+    '.kkkkwwwwwwkkkkkwwwkkkkkkwwkkkkkkkkkkkkwwwwkkkk.',
+    'kkkkwwwwwwwkkkkwwkkkkkkkkkwkkkkkkkkkkkkwwwwwkkkk',
+    'kkkkwwwwwwwkkkwwkkkkkkkkkkwkkkkkkkkkkkkwwwwwkkkk',
+    'kkkkwwwwwwwwkwwkkkkkkkkkkkkkkkkkkkkkkkkkwwwwkkkk',
+    'kkkkwwwwwwwwkkkkkkkkkkkkkkkkkkkkkkkkkkkkwwwwkkkk',
+    'kkkkwwwwwwwwkkkkkwkkkkkkkkkkkkkkkkkkkkkkwwwwkkkk',
+    'kkkkwwwwwwwkkkkkkwkkkwkkkwkkkwkkkwkkkwkkwwwwkkkk',
+    'kkkkwwwwwwwkkkkkkkwwwkwkwkwkwkwkwkwkwkwkwwwwkkkk',
+    'kkkkwwwwwwwkkkkkkkwkkkwkwkwkwkwkwkwkwkkwwwwwkkkk',
+    'kkkkwwwwwwkkkkkkkkkkkkkwkkkwkkkwkkkwkkkwwwwwkkkk',
+    'kkkkwwwwwwkkkkkkkkkkkkkkkkkkkkkkkkwwwwwwwwwwkkkk',
+    'kkkkwwwwwkkkkkkkkkkkkkkkkkkkkkwwwwwwwwwwwwwwkkkk',
+    'kkkkwwwwkkkkkkkkkkkkkkkkkkwwwwwkkkkwwwwwwwwwkkkk',
+    '.kkkkwwkkkkkkkkkkkkkkkwwwwwwwwkkkkkkwwwwwwwkkkk.',
+    '.kkkkwkkkkkkkkkkkkkkkkwwwwwwwkkkwwwkwwwwwwwkkkk.',
+    '.kkkkkkkkkkkkkkkkkkkkkwwwwwwwkkkkkwkwwwwwwkkkkk.',
+    '..kkkkkkkkkkkkkkkkkkkkwwwwwwwkkwwkwwwwwwwwkkkk..',
+    '..kkkkkkkkkkkkkkkkkkkkwwwwwwwkkwwkwwwwwwwkkkkk..',
+    '...kkkkkkkkkkkkkkkkkkkkwwwwwkkkwwwwwwwwwwkkkk...',
+    '...kkkkkkkkkkkkkkkkkkkkkwwwkkkwwwwwwwwwwkkkkk...',
+    '....kkkkkkkkkkkkkkkkkkkkwwkkkwwwwwwwwwwkkkkk....',
+    '.....kkkkkkkkkkkkkkkkkkkkkkkkwwwwwwwwwkkkkk.....',
+    '.....kkkkkkkkkkkkkkkkkkkkkkkwwwwwwwwwkkkkkk.....',
+    '......kkkkkkkkkkkkkkkkkkkkkwwwwwwwwwkkkkkk......',
+    '.......kkkkkkkkkkkkkkkkkkkkwwwwwwwkkkkkkk.......',
+    '........kkkkkkkkkkkkkkkkkkwwwwwwkkkkkkkk........',
+    '..........kkkkkkkkkkkkkkkwwwwwkkkkkkkk..........',
+    '...........kkkkkkkkkkkkkkkkkkkkkkkkkk...........',
+    '.............kkkkkkkkkkkkkkkkkkkkkk.............',
+    '...............kkkkkkkkkkkkkkkkkk...............',
+    '..................kkkkkkkkkkkk..................',
+  ];
+  const FLAT = new Set(['logo', 'logoM']);
 
   // Social icons (menu bar, About, business card). Drawn flat.
   D.soc_linkedin = [
@@ -269,25 +299,6 @@ window.Sprites = (() => {
   D.ship = [...shipTop, 'oGgggggrrggggggw', ...shipBottom];
   D.shipB = [...shipTop, 'yGgggggrrggggggw', ...shipBottom];
 
-  // Little dino (two frames), used in dialogs.
-  const dinoTop = [
-    '................',
-    '.........nnnn...',
-    '........nnnnnnn.',
-    '........eeeeeee.',
-    '........ekkcckk.',
-    '........eeeeeee.',
-    '........eeeeeee.',
-    '........eeewewe.',
-    '..e.....eeee....',
-    '..e....eeeeeee..',
-    '..ee..eeeeee.e..',
-    '..eeeeeeeeee....',
-    '...eeeeeeeee....',
-    '....eeeeeee.....',
-  ];
-  D.dino = [...dinoTop, '.....e...e......', '.....ee..ee.....'];
-  D.dinoB = [...dinoTop, '.....e....e.....', '.....ee.........'];
 
   D.about = [
     '................',

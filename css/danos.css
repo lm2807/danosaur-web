@@ -213,7 +213,7 @@ a { color: var(--B); }
   transition: opacity 0.35s steps(5);
 }
 .boot.fade { opacity: 0; }
-.boot-logo img { width: 120px; height: auto; }
+.boot-logo img { width: 144px; height: 144px; filter: drop-shadow(3px 0 0 var(--g)) drop-shadow(-3px 0 0 var(--g)) drop-shadow(0 3px 0 var(--g)) drop-shadow(0 -3px 0 var(--g)); }
 .boot-title { font-family: var(--font-px); font-size: 28px; letter-spacing: 2px; }
 .progress { width: 240px; height: 18px; border: 2px solid var(--w); padding: 2px; }
 .progress i { display: block; height: 100%; width: 0; background: var(--l); transition: width 0.2s steps(4); }
@@ -394,7 +394,7 @@ img.portrait.real { object-fit: cover; }
 .vcard { display: flex; flex-direction: column; align-items: center; gap: 12px; }
 .biz { width: 100%; max-width: 440px; background: #fff; border: 2px solid var(--k); box-shadow: 6px 6px 0 var(--k); padding: 18px 20px; }
 .biz-top { display: flex; align-items: center; gap: 16px; padding-bottom: 14px; border-bottom: 2px dotted var(--g); }
-.biz-top img { width: 60px; height: auto; }
+.biz-top img { width: 96px; height: 96px; flex: none; }
 .biz-name { font-family: var(--font-px); font-size: 22px; }
 .biz-links { display: flex; justify-content: space-around; gap: 10px; flex-wrap: wrap; margin-top: 14px; }
 .biz-link { display: flex; flex-direction: column; align-items: center; gap: 6px; text-decoration: none; color: var(--k); padding: 6px; }

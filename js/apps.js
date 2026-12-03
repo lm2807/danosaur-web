@@ -629,7 +629,7 @@
           onclick: async () => {
             const ask = j.ask || 'Why?';
             const r = await dialog({ title: j.file, text: j.q, icon: 'readme', buttons: ['Close', ask] });
-            if (r === ask) dialog({ title: j.file, text: j.a, icon: 'dino', buttons: ['Groan'] });
+            if (r === ask) dialog({ title: j.file, text: j.a, icon: 'logoM', buttons: ['Groan'] });
           },
         }, Sprites.img('readme', 2, ''), h('span', {}, j.file))));
       body.append(
@@ -682,7 +682,7 @@
       body.append(
         h('div', { class: 'biz' },
           h('div', { class: 'biz-top' },
-            Sprites.img('mascot', 3, ''),
+            Sprites.img('logoM', 2, ''),
             h('div', {},
               h('div', { class: 'biz-name' }, C.name),
               h('div', {}, `${title}, ${job.company}`),
