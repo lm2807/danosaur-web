@@ -37,6 +37,8 @@
             h('h2', { class: 'px-title' }, DanOS.brand()),
             h('div', { class: 'muted' }, 'Version 26.12 “Cretaceous”'),
             h('dl', { class: 'specs' }, specs.map(([k, v]) => [h('dt', {}, k), h('dd', {}, v)])),
+            h('div', { class: 'connect' }, DanOS.socials().map((s) =>
+              h('a', { class: 'connect-btn', href: s.url, target: '_blank', rel: 'noopener' }, Sprites.img(s.icon, 2, ''), s.label + ' ↗'))),
           ),
         ),
         h('div', { class: 'bio' }, C.bio.map((p) => h('p', {}, p))),
@@ -81,7 +83,8 @@
       );
       const main = h('article', { class: 'f-main', tabindex: '0' });
       body.append(
-        h('div', { class: 'f-toolbar' }, path),
+        h('div', { class: 'f-toolbar' }, path,
+          h('a', { class: 'btn small tb-link', href: C.links.linkedin, target: '_blank', rel: 'noopener' }, Sprites.img('soc_linkedin', 1, ''), 'Full history on LinkedIn ↗')),
         h('div', { class: 'tl-wrap' }, timeline, ticks),
         h('div', { class: 'f-cols' }, side, main),
       );
@@ -153,7 +156,8 @@
       const count = h('span', { class: 'muted' });
       const grid = h('div', { class: 'thumbs' });
       const viewer = h('div', { class: 'viewer', hidden: true });
-      body.append(h('div', { class: 'lb-bar' }, tabs, count), grid, viewer);
+      const insta = h('a', { class: 'btn small tb-link', href: C.links.instagram, target: '_blank', rel: 'noopener' }, Sprites.img('soc_instagram', 1, ''), 'More on Instagram ↗');
+      body.append(h('div', { class: 'lb-bar' }, tabs, h('span', { class: 'lb-right' }, count, insta)), grid, viewer);
 
       function setCat(c) {
         cat = c;
@@ -422,6 +426,7 @@
         h('div', { class: 'socials' },
           ext(C.links.linkedin, 'LinkedIn ↗'),
           ext(C.links.instagram, 'Instagram ↗'),
+          ext(C.links.github, 'GitHub ↗'),
           ext(C.links.form, 'Contact form ↗')),
         form,
       );
@@ -480,7 +485,7 @@
           case 'about.txt': return C.bio.join('\n\n');
           case 'values.txt': return C.values.map((v) => `* ${v.title}\n${v.bullets.map((b) => `  - ${b}`).join('\n')}`).join('\n\n');
           case 'jokes.txt': { const j = C.jokes[Math.floor(Math.random() * C.jokes.length)]; return `${j.q}\n${j.a}`; }
-          case 'contact.txt': return `LinkedIn:  ${C.links.linkedin}\nInstagram: ${C.links.instagram}\nOr type: open mail`;
+          case 'contact.txt': return `LinkedIn:  ${C.links.linkedin}\nInstagram: ${C.links.instagram}\nGitHub:    ${C.links.github}\nOr type: open mail`;
           default: return null;
         }
       };
@@ -632,6 +637,63 @@
           h('span', { class: 'muted' }, `${C.jokes.length} items (dad jokes)`),
           h('button', { class: 'btn small', onclick: () => dialog({ title: 'Can’t empty Trash', text: 'These jokes are recyclable. Dan reuses them daily.', icon: 'trash' }) }, 'Empty Trash')),
         items,
+      );
+    },
+  });
+
+  // ---------------- dan.vcf (business card) ----------------
+  register({
+    id: 'card', title: 'dan.vcf', deskLabel: 'dan.vcf', icon: 'card', accent: 'var(--B)', desktop: 4,
+    w: 520, h: 540, fx: 0.8, fy: 0.3, minW: 320,
+    render(body) {
+      body.classList.add('pad', 'vcard');
+      const job = C.jobs.find((j) => j.end == null) || C.jobs[0];
+      const title = job.roles[0].title;
+      // Every code uses the same QR version, so they all render the same size.
+      const build = (url, type) => { const q = qrcode(type, 'M'); q.addData(url); q.make(); return q; };
+      const qrType = Math.max(...DanOS.socials().map((s) => {
+        for (let t = 1; t <= 10; t++) { try { build(s.url, t); return t; } catch { /* too small */ } }
+        return 10;
+      }));
+      const qr = (url) => {
+        const q = build(url, qrType);
+        const n = q.getModuleCount(), m = 2; // quiet zone
+        const cv = h('canvas', { class: 'px qr', width: n + m * 2, height: n + m * 2, 'aria-hidden': 'true' });
+        const x = cv.getContext('2d');
+        x.fillStyle = Sprites.PAL.w;
+        x.fillRect(0, 0, cv.width, cv.height);
+        x.fillStyle = Sprites.PAL.k;
+        for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (q.isDark(r, c)) x.fillRect(c + m, r + m, 1, 1);
+        cv.style.width = cv.style.height = `${(n + m * 2) * 3}px`;
+        return cv;
+      };
+      const vcf = [
+        'BEGIN:VCARD', 'VERSION:3.0', `N:${C.name.split(' ').slice(1).join(' ')};${C.name.split(' ')[0]};;;`, `FN:${C.name}`,
+        `TITLE:${title}`, `ORG:${job.company}`, 'URL:https://www.danosaur.com/',
+        ...DanOS.socials().map((s) => `X-SOCIALPROFILE;type=${s.key}:${s.url}`),
+        'END:VCARD',
+      ].join('\r\n');
+      const save = () => {
+        const a = h('a', { href: URL.createObjectURL(new Blob([vcf], { type: 'text/vcard' })), download: 'dan-berman.vcf' });
+        document.body.append(a);
+        a.click();
+        setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+      };
+      body.append(
+        h('div', { class: 'biz' },
+          h('div', { class: 'biz-top' },
+            Sprites.img('mascot', 3, ''),
+            h('div', {},
+              h('div', { class: 'biz-name' }, C.name),
+              h('div', {}, `${title}, ${job.company}`),
+              h('div', { class: 'muted small' }, 'IT leader · musician · photographer · space nerd'))),
+          h('div', { class: 'biz-links' }, DanOS.socials().map((s) =>
+            h('a', { class: 'biz-link', href: s.url, target: '_blank', rel: 'noopener' },
+              qr(s.url), h('span', {}, Sprites.img(s.icon, 2, ''), s.label))))),
+        h('p', { class: 'muted small center' }, 'Scan a code with your phone, or click it.'),
+        h('div', { class: 'btn-row center-row' },
+          h('button', { class: 'btn primary', onclick: save }, 'Save contact (.vcf)'),
+          h('button', { class: 'btn', onclick: () => open('mail') }, 'Send a message')),
       );
     },
   });

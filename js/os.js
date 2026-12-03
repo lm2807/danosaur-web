@@ -20,6 +20,10 @@ window.DanOS = (() => {
     return el;
   }
 
+  // Dan's social links, in display order: [key, label, icon sprite]
+  const SOCIALS = [['linkedin', 'LinkedIn', 'soc_linkedin'], ['instagram', 'Instagram', 'soc_instagram'], ['github', 'GitHub', 'soc_github']];
+  const socials = () => SOCIALS.map(([key, label, icon]) => ({ key, label, icon, url: window.Content.links[key] })).filter((s) => s.url);
+
   // The name, with the "OS" hiding inside it called out.
   const brand = () => h('span', { class: 'brand', 'aria-label': 'DanOSaur' }, 'Dan', h('b', { class: 'brand-os' }, 'OS'), 'aur');
 
@@ -346,6 +350,8 @@ window.DanOS = (() => {
     mb.append(
       h('div', { class: 'status' },
         soundBtn,
+        h('span', { class: 'status-socials' }, socials().map((s) =>
+          h('a', { class: 'status-social', href: s.url, target: '_blank', rel: 'noopener', title: `${s.label} ↗`, 'aria-label': `Dan on ${s.label}` }, Sprites.img(s.icon, 2, '')))),
         h('span', { id: 'wx-slot' }),
         h('time', { id: 'clock' })),
     );
@@ -1049,7 +1055,7 @@ window.DanOS = (() => {
   }
 
   return {
-    h, brand, register, open, close, focus, dialog, pixelPortrait, isMobile, store, state, start,
+    h, brand, socials, register, open, close, focus, dialog, pixelPortrait, isMobile, store, state, start,
     get activeId() { return activeId; },
     get wins() { return wins; },
     get apps() { return apps; },

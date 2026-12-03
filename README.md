@@ -25,6 +25,7 @@ Useful URLs:
 | `js/apps.js` | About, Résumé, Values, Lightbox, Telescope, Tapedeck, Mail, Terminal, Trash, Welcome note, DanOSaur HD |
 | `js/music.js` | Boot chime, and the Tapedeck player for 30-second iTunes previews (bands are in `content.js`) |
 | `js/blaster.js` | Ticket Blaster: side-scrolling shooter against IT issues |
+| `js/vendor/qrcode.js` | QR code generator for the dan.vcf business card (Kazuhiko Arase, MIT) |
 | `js/weather.js` | Menu-bar weather widget and Weather window (Open-Meteo, no API key) |
 | `functions/api/geo.js` | Cloudflare Pages Function: visitor location from Cloudflare's IP geolocation. Locally it 404s and the widget falls back to geojs.io, then ipapi.co |
 | `assets/` | Photos (480px copies from the current site) and portrait |

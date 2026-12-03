@@ -66,6 +66,61 @@ window.Sprites = (() => {
   ];
   const FLAT = new Set(['logo']);
 
+  // Social icons (menu bar, About, business card). Drawn flat.
+  D.soc_linkedin = [
+    '.BBBBBBBBB.',
+    'BBBBBBBBBBB',
+    'BBwBBBBBBBB',
+    'BBBBBBBBBBB',
+    'BBwBwBwwBBB',
+    'BBwBwwBBwBB',
+    'BBwBwBBBwBB',
+    'BBwBwBBBwBB',
+    'BBwBwBBBwBB',
+    'BBBBBBBBBBB',
+    '.BBBBBBBBB.',
+  ];
+  D.soc_instagram = [
+    '..rpppppp..',
+    '.r.......p.',
+    'r.......p.p',
+    'o...rrp...p',
+    'o..r...p..p',
+    'o..r...r..p',
+    'o..o...r..p',
+    'o...orr...p',
+    'o.........r',
+    '.o.......r.',
+    '..oooooor..',
+  ];
+  D.soc_github = [
+    '...kkkkk...',
+    '.kkkkkkkkk.',
+    'kkwkkkkkwkk',
+    'kkwwwwwwwkk',
+    'kwwwwwwwwwk',
+    'kwwwwwwwwwk',
+    'kwwwwwwwwwk',
+    'kkwwwwwwwkk',
+    'kkkkwwwkkkk',
+    '.wkkwwwkkk.',
+    '...kwwwk...',
+  ];
+  // dan.vcf: a business card with a tiny DanOSaur avatar.
+  D.card = [
+    'wwwwwwwwwwwwwwww',
+    'wwnnnwwwwwwwwwww',
+    'wweeewwkkkkkkkww',
+    'wwekewwwwwwwwwww',
+    'wweeewwggggggwww',
+    'wwwwwwwwwwwwwwww',
+    'wwwwwwwwwwwwwwww',
+    'wBwggggwrwggggww',
+    'wwwwwwwwwwwwwwww',
+    'wkwggggwwwwwwwww',
+    'wwwwwwwwwwwwwwww',
+  ];
+
   // Weather icons (menu bar + Weather app). Outlines are drawn in, so they render flat.
   D.wx_sun = [
     '.....k.....',
@@ -551,7 +606,7 @@ window.Sprites = (() => {
 
   const cache = new Map();
 
-  function canvas(name, { outline = !FLAT.has(name) && !name.startsWith('wx_') } = {}) {
+  function canvas(name, { outline = !FLAT.has(name) && !/^(wx|soc)_/.test(name) } = {}) {
     const key = name + (outline ? '' : ':flat');
     if (cache.has(key)) return cache.get(key);
     const rows = D[name];
