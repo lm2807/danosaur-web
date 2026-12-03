@@ -62,18 +62,28 @@ DanOS.register({
     for (const ev of ['pointerup', 'pointercancel']) cv.addEventListener(ev, () => { pointer = null; });
 
     // ---------- Loop ----------
+    // It only runs while this is the front window and the tab is visible. In
+    // the background the loop stops entirely, and a game in progress pauses.
     let last = performance.now();
-    let raf;
+    let raf = 0;
+    const live = () => w.el.classList.contains('active') && !document.hidden;
     const loop = (now) => {
+      if (!live()) { raf = 0; clearKeys(); draw(); if (st.mode === 'run') drawPaused(); return; }
       const dt = Math.min(2, (now - last) / 16.67);
       last = now;
       update(dt);
       draw();
       raf = requestAnimationFrame(loop);
     };
+    const wake = () => { if (!raf && live()) { last = performance.now(); raf = requestAnimationFrame(loop); } };
     raf = requestAnimationFrame(loop);
+    const watch = new MutationObserver(wake); // the window manager toggles .active on focus
+    watch.observe(w.el, { attributes: true, attributeFilter: ['class'] });
+    document.addEventListener('visibilitychange', wake);
     w.cleanup.push(() => {
       cancelAnimationFrame(raf);
+      watch.disconnect();
+      document.removeEventListener('visibilitychange', wake);
       document.removeEventListener('keydown', onKey);
       document.removeEventListener('keyup', onKey);
       removeEventListener('blur', clearKeys);
@@ -165,6 +175,13 @@ DanOS.register({
       ctx.textBaseline = 'top';
       ctx.fillStyle = color;
       ctx.fillText(s, x, y);
+    }
+
+    function drawPaused() {
+      ctx.fillStyle = 'rgba(26,28,44,0.7)';
+      ctx.fillRect(0, TOP, W, H - TOP);
+      text('PAUSED', W / 2, 56, P.y, 'center');
+      text('CLICK TO RESUME', W / 2, 72, P.g, 'center');
     }
 
     function draw() {
