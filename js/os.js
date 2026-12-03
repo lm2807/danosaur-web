@@ -291,6 +291,7 @@ window.DanOS = (() => {
         items: [
           ['About DanOSaur', aboutDanOS],
           '-',
+          ['Screen Saver', () => setTimeout(() => window.Screensaver?.start(), 300)],
           ['Restart…', () => boot()],
           ['Shut Down…', shutdown],
         ],
@@ -539,6 +540,57 @@ window.DanOS = (() => {
   let twinkle = [];
   let beaconLights = [];
 
+  // Tonight's moon phase, 0–1 (0 new, 0.5 full), from the mean synodic month.
+  // ?moon=0.25 overrides it, for testing.
+  function moonPhase() {
+    const q = parseFloat(new URLSearchParams(location.search).get('moon'));
+    if (q >= 0 && q <= 1) return q;
+    const days = Date.now() / 864e5 - Date.UTC(2000, 0, 6, 18, 14) / 864e5; // a known new moon
+    return (((days / 29.530588853) % 1) + 1) % 1;
+  }
+
+  // Interactive bits over the wallpaper: the stag (which jumps when clicked,
+  // and wears a red nose all December, like the real White Stag sign) and the
+  // Moon (which opens the Telescope on Luna). Positions are fractions of the
+  // wallpaper, filled in by drawWallpaper().
+  const wallFx = {};
+  function layoutWallFx() {
+    let layer = $('#wall-fx');
+    if (!layer) {
+      layer = h('div', { id: 'wall-fx' });
+      $('#wallpaper').after(layer);
+    }
+    layer.replaceChildren();
+    // Percentages of the wallpaper, so these stay put however the canvas stretches.
+    const pc = (f) => `${(f * 100).toFixed(3)}%`;
+    if (wallFx.moon) {
+      const { x, y, r } = wallFx.moon;
+      const luna = window.Content.photos.find((p) => p.cat === 'space' && /LUNA/.test(p.target));
+      layer.append(h('button', {
+        class: 'fx-moon', 'aria-label': 'The Moon. Open the Telescope.', title: 'The Moon',
+        style: `left:${pc(x)};top:${pc(y)};width:${pc(2 * r)}`,
+        onclick: () => open('telescope', luna && { file: luna.file }),
+      }));
+    }
+    if (wallFx.stag) {
+      const { rows, x, y, px, py } = wallFx.stag;
+      const P = Sprites.PAL, dec = new Date().getMonth() === 11 || /[?&]xmas/.test(location.search);
+      const cv = h('canvas', { width: rows[0].length + 2, height: rows.length + 2 });
+      const g = cv.getContext('2d');
+      const INK = { w: P.w, s: P.g };
+      rows.forEach((row, yy) => [...row].forEach((ch, xx) => { if (INK[ch]) { g.fillStyle = INK[ch]; g.fillRect(xx + 1, yy + 1, 1, 1); } }));
+      // Rudolph: a glowing neon nose on the tip of the snout (row 4).
+      const nose = dec && h('i', { class: 'fx-nose', style: `left:${pc((rows[4].lastIndexOf('w') + 1) / cv.width)};top:${pc(5 / cv.height)};width:${pc(1 / cv.width)};height:${pc(1 / cv.height)}` });
+      const stag = h('button', {
+        class: 'fx-stag' + (dec ? ' rudolph' : ''), 'aria-label': 'The White Stag', title: dec ? 'Rudolph the White Stag' : 'The White Stag',
+        style: `left:${pc(x - px)};top:${pc(y - py)};width:${pc(cv.width * px)};height:${pc(cv.height * py)};` +
+          `--ux:${pc(1 / cv.width)};--uy:${pc(1 / cv.height)}`,
+        onclick: () => { stag.classList.remove('leap'); void stag.offsetWidth; stag.classList.add('leap'); },
+      }, cv, nose || '');
+      layer.append(stag);
+    }
+  }
+
   function drawWallpaper() {
     const cv = $('#wallpaper');
     const S = isMobile() ? 3 : 4;
@@ -615,11 +667,18 @@ window.DanOS = (() => {
         }
     }
 
-    // The Moon: a waning gibbous with its maria, a few bright craters (Tycho
-    // with rays, Copernicus, Kepler), a soft terminator and a faint halo.
+    // The Moon in tonight's real phase, with its maria, a few bright craters
+    // (Tycho with rays, Copernicus, Kepler), a soft terminator and a halo
+    // that fades with the phase. The unlit part stays faintly visible
+    // (earthshine), so even a new moon is there, just dark.
     {
       const mx = Math.round(W * 0.14), my = Math.round(H * 0.17);
       const mr = Math.max(7, Math.round(unit * 0.075));
+      const th = moonPhase() * Math.PI * 2; // 0 new, π full; waxing lights the right side
+      const sx = Math.sin(th), sz = Math.cos(th);
+      const light = (nx, ny) => nx * sx - Math.sqrt(Math.max(0, 1 - nx * nx - ny * ny)) * sz; // > 0: sunlit
+      const glow = (1 - sz) / 2; // fraction lit
+      wallFx.moon = { x: mx / W, y: my / H, r: (mr * 1.1) / W };
       const MARIA = [ // [x, y, rx, ry, depth] in moon radii, north up
         [-0.3, -0.38, 0.3, 0.24, 1], // Imbrium
         [0.14, -0.38, 0.18, 0.17, 1], // Serenitatis
@@ -646,32 +705,35 @@ window.DanOS = (() => {
           const rho = Math.hypot(x, y) / mr;
           if (rho > 1.55) continue;
           if (rho > 1) { // halo
-            const t = ((1.4 - rho) / 0.4) ** 2 * 0.4;
+            const t = ((1.4 - rho) / 0.4) ** 2 * 0.4 * glow;
             if (rho < 1.4 && t > 0.04) ground(X, Y, dither(X, Y, t, at(X, Y), P.n));
             continue;
           }
           const nx = x / mr, ny = y / mr;
-          const term = 0.72 * Math.sqrt(Math.max(0, 1 - ny * ny)); // shadow beyond this, on the right
-          if (nx > term + 0.06) { ground(X, Y, dither(X, Y, 0.12, P.d, P.n)); continue; } // earthshine
+          const lit = light(nx, ny);
           const mare = MARIA.reduce((m, [cx, cy, rx, ry, k]) => Math.max(m, k * (1 - ((nx - cx) / rx) ** 2 - ((ny - cy) / ry) ** 2)), 0);
+          if (lit < -0.07) { // earthshine: the same face, much darker
+            ground(X, Y, mare > 0.25 ? P.d : dither(X, Y, rho > 0.88 ? 0.75 : 0.45, P.G, P.d));
+            continue;
+          }
           let c = mare > 0.7 ? dither(X, Y, 0.4, P.g, P.G) : mare > 0.25 ? P.g : mare > 0.05 ? dither(X, Y, 0.5, P.w, P.g) : P.w;
           if (mare <= 0.05 && rho > 0.88) c = dither(X, Y, (rho - 0.88) * 5, P.w, P.g); // limb darkening
-          if (nx > term - 0.06) c = dither(X, Y, 0.5, c, P.G); // ragged terminator
+          if (lit < 0.07) c = dither(X, Y, 0.5, c, P.G); // ragged terminator
           ground(X, Y, c);
         }
+      const sunlit = (px, py) => light(px / mr, py / mr) > 0.1;
       for (const [cx, cy] of craters) {
-        const nx = cx / mr;
-        if (nx > 0.72 * Math.sqrt(1 - (cy / mr) ** 2) - 0.1) continue;
+        if (!sunlit(cx, cy) || !sunlit(cx - 1, cy)) continue;
         ground(mx + cx, my + cy, P.G); // pit in shadow, lit rim on the sun side
         ground(mx + cx - 1, my + cy, P.w);
       }
-      for (const [bx, by] of BRIGHT) ground(mx + Math.round(bx * mr), my + Math.round(by * mr), P.w);
+      for (const [bx, by] of BRIGHT) if (sunlit(bx * mr, by * mr)) ground(mx + Math.round(bx * mr), my + Math.round(by * mr), P.w);
       // Tycho's rays
       const tx = Math.round(-0.1 * mr), ty = Math.round(0.74 * mr);
       for (const ang of [-2.2, -1.6, -1.0, 0.4, 2.6]) {
         for (let k = 2; k < mr * 0.55; k++) {
           const rx = mx + tx + Math.round(Math.cos(ang) * k), ry = my + ty + Math.round(Math.sin(ang) * k);
-          if (Math.hypot(rx - mx, ry - my) > mr - 1 || hashS(rx, ry) < 0.35) continue;
+          if (Math.hypot(rx - mx, ry - my) > mr - 1 || hashS(rx, ry) < 0.35 || !sunlit(rx - mx, ry - my)) continue;
           ground(rx, ry, P.w);
         }
       }
@@ -995,9 +1057,8 @@ window.DanOS = (() => {
         'ww....w.w..',
         'w.....w..w.',
       ];
-      const stx = sx + bw - 11, sty = by - STAG.length + 5;
-      const STAG_INK = { w: P.w, s: P.g, k: P.k };
-      STAG.forEach((row, yy) => [...row].forEach((ch, xx) => { if (STAG_INK[ch]) ground(stx + xx, sty + yy, STAG_INK[ch]); }));
+      // Drawn on its own layer (see wallFx) so it can jump when clicked.
+      wallFx.stag = { rows: STAG, x: (sx + bw - 11) / W, y: (by - STAG.length + 5) / H, px: 1 / W, py: 1 / H };
     }
 
     beaconLights = beacons.map(([x, y]) => [x, y, css(P.r), css(at(x, y))]);
@@ -1017,6 +1078,7 @@ window.DanOS = (() => {
     twinkle = twinkle.filter(([x, y]) => !terrain[y * W + x]);
 
     ctx.putImageData(im, 0, 0);
+    layoutWallFx();
   }
 
   let beaconOn = true;

@@ -29,6 +29,26 @@ a { color: var(--B); }
 
 /* ---------- Wallpaper ---------- */
 #wallpaper { position: fixed; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; }
+/* Clickable things in the wallpaper: the Moon and the White Stag */
+#wall-fx { position: fixed; inset: 0; pointer-events: none; }
+#wall-fx button { position: absolute; pointer-events: auto; background: none; border: 0; padding: 0; cursor: pointer; }
+.fx-moon { border-radius: 50%; aspect-ratio: 1; transform: translate(-50%, -50%); }
+.fx-moon:focus-visible, .fx-stag:focus-visible { outline: 2px dashed var(--y); outline-offset: 2px; }
+.fx-stag canvas { display: block; width: 100%; height: 100%; image-rendering: pixelated; }
+.fx-nose { position: absolute; background: #ff4d63; box-shadow: 0 0 4px 2px rgba(255, 77, 99, 0.7); animation: nose-glow 2.4s ease-in-out infinite; }
+@keyframes nose-glow { 50% { box-shadow: 0 0 7px 3px rgba(255, 77, 99, 0.9); } }
+@media (prefers-reduced-motion: reduce) { .fx-nose { animation: none; } .fx-stag.leap { animation: none; } }
+.fx-stag.leap { animation: stag-leap 0.9s steps(1) both; }
+@keyframes stag-leap { /* in whole wallpaper pixels (--ux/--uy), for a stop-motion hop */
+  0% { transform: none; }
+  10% { transform: translate(var(--ux), calc(var(--uy) * -2)); }
+  20% { transform: translate(calc(var(--ux) * 2), calc(var(--uy) * -5)); }
+  32%, 46% { transform: translate(calc(var(--ux) * 3), calc(var(--uy) * -7)); }
+  58% { transform: translate(calc(var(--ux) * 2), calc(var(--uy) * -5)); }
+  70% { transform: translate(var(--ux), calc(var(--uy) * -2)); }
+  80%, 100% { transform: none; }
+}
+
 
 /* ---------- Menu bar ---------- */
 #menubar {
@@ -439,6 +459,11 @@ img.portrait.real { object-fit: cover; }
 .note li { margin-bottom: 4px; }
 .note-links { font-size: 18px; }
 .note code { background: var(--k); color: var(--l); padding: 0 4px; font-family: var(--font-term); font-size: 18px; }
+
+/* ---------- Screensaver ---------- */
+#screensaver { position: fixed; inset: 0; z-index: 10000; background: var(--k); cursor: none; opacity: 0; transition: opacity 0.3s; }
+#screensaver.on { opacity: 1; }
+#screensaver canvas { display: block; width: 100%; height: 100%; }
 
 /* ---------- Ticket Blaster ---------- */
 .blaster { background: var(--k); color: var(--w); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; padding: 10px; }
