@@ -961,26 +961,22 @@ window.DanOS = (() => {
       // Steel legs down to the roof
       for (let i = 0; i < legs; i++) for (const lx of [4, bw - 6]) ground(sx + lx, by + bh + i, P.G);
       // The stag, leaping up and to the right off the board's top-right corner:
-      // antlers up, front legs tucked, hind legs kicked back over the board.
-      // w = white, s = shaded belly, k = eye.
+      // a small rack, front legs tucked, hind legs kicked back over the board.
+      // w = white, s = shaded belly.
       const STAG = [
-        '..........w...w.',
-        '..........ww.ww.',
-        '...........www..',
-        '............w...',
-        '...........wwww.',
-        '...........wkwww',
-        '..........wwww..',
-        '.........www....',
-        '...w....wwww....',
-        '...wwwwwwwww....',
-        '..wwwwwwwwww....',
-        '..wwssssswwww...',
-        '.ww......ww.ww..',
-        'ww........ww..w.',
-        'w...............',
+        '.......w.w.',
+        '.......www.',
+        '........w..',
+        '.......www.',
+        '.......wwww',
+        '......ww...',
+        '..w.www....',
+        '..wwwww....',
+        '.wwsswww...',
+        'ww....w.w..',
+        'w.....w..w.',
       ];
-      const stx = sx + bw - 10, sty = by - STAG.length + 5;
+      const stx = sx + bw - 11, sty = by - STAG.length + 5;
       const STAG_INK = { w: P.w, s: P.g, k: P.k };
       STAG.forEach((row, yy) => [...row].forEach((ch, xx) => { if (STAG_INK[ch]) ground(stx + xx, sty + yy, STAG_INK[ch]); }));
     }
