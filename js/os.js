@@ -1089,7 +1089,7 @@ window.DanOS = (() => {
           x += GLYPHS[ch][0].length + gap;
         }
       };
-      word('PDX', 3, 4, 1);
+      word('PDX', 3, 5, 1); // centered between the top edge's dip and the OR
       word('OR', OR_X, bh - 3, 1);
       for (const [xx, yy] of neon) ground(sx + xx, by + yy, P.r);
       // The bulbs, in order around the outline (by angle from the middle),
