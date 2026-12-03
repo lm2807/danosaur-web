@@ -319,21 +319,24 @@ window.Sprites = (() => {
     '................',
   ];
 
+  // A sheet of paper with a briefcase in front of it.
   D.resume = [
-    '................',
-    '................',
-    '.ooooo..........',
-    '.oooooo.........',
-    '.oooooooooooooo.',
-    '.owwwwwwwwwwwwo.',
-    '.yyyyyyyyyyyyyy.',
-    '.yyyyyyyyyyyyyy.',
-    '.yyyyyyyyyyyyyy.',
-    '.yyyyyyyyyyyyyy.',
-    '.yyyyyyyyyyyyyy.',
-    '.yyyyyyyyyyyyyy.',
-    '.oooooooooooooo.',
-    '................',
+    '.wwwwwwww.......',
+    '.wwwwwwwwg......',
+    '.wGGGGGwwgg.....',
+    '.wwwwwwwwwww....',
+    '.wGGGGGGGGww....',
+    '.wwwwwwwwwww....',
+    '.wGGGGGGGGww....',
+    '.wwwwwwwwwww....',
+    '.wGGGGGGkkkkk...',
+    '.wwwwwwwkwwwk...',
+    '.wGGGkkkkkkkkkkk',
+    '.wwwwkoooooooook',
+    '.wGGGkkkkyyykkkk',
+    '.wwwwkhhhhhhhhhk',
+    '.wwwwkhhhhhhhhhk',
+    '.....kkkkkkkkkkk',
   ];
 
   D.camera = [
