@@ -143,6 +143,9 @@ window.Extinction = (() => {
       }
   }
 
+  // '#rrggbb' → a pixel for a Uint32Array view of ImageData (little-endian: ABGR)
+  const abgr = (hex) => { const n = parseInt(hex.slice(1), 16); return ((255 << 24) | ((n & 255) << 16) | (n & 0xff00) | (n >> 16)) >>> 0; };
+
   // ---------- The show ----------
   const STAMPEDE = 5.2, ASTEROID = 3.8, IMPACT = 7.0, FLASH = 0.5; // seconds
 
@@ -170,7 +173,7 @@ window.Extinction = (() => {
     const herd = [], dust = [], fire = [], chunks = [];
     const imp = { x: W * 0.46, y: H * 0.62 };
     const from = { x: W * 0.84, y: H * 0.1 };
-    let spawnDebt = 0, t0 = performance.now(), last = t0, raf, over = null;
+    let spawnDebt = 0, t0 = performance.now(), last = t0, raf, over = null, flash = null;
 
     const spawn = (t) => {
       const k = KINDS[Math.random() < 0.65 ? 0 : 1];
@@ -262,16 +265,22 @@ window.Extinction = (() => {
       const u = Math.min(1, (t - IMPACT) / FLASH);
       const reach = Math.hypot(Math.max(imp.x, W - imp.x), Math.max(imp.y, H - imp.y)) + 4;
       const rad = reach * u ** 0.7;
-      const BAYER = [[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]];
+      // Painted as one ImageData, not a fillRect per pixel: much faster on slow devices.
+      flash = flash || ctx.createImageData(W, H);
+      const px = new Uint32Array(flash.data.buffer);
+      const WH = abgr(P.w), YE = abgr(P.y), OR = abgr(P.o);
       for (let y = 0; y < H; y++)
         for (let x = 0; x < W; x++) {
           const dd = Math.hypot(x - imp.x, y - imp.y);
-          if (dd < rad - 6) { ctx.fillStyle = P.w; ctx.fillRect(x, y, 1, 1); } else if (dd < rad) {
+          let c = 0;
+          if (dd < rad - 6) c = WH;
+          else if (dd < rad) {
             const f = (rad - dd) / 6;
-            ctx.fillStyle = f > (BAYER[y & 3][x & 3] + 0.5) / 16 ? P.w : (f > 0.3 ? P.y : P.o);
-            ctx.fillRect(x, y, 1, 1);
+            c = f > (BAYER[y & 3][x & 3] + 0.5) / 16 ? WH : (f > 0.3 ? YE : OR);
           }
+          px[y * W + x] = c;
         }
+      ctx.putImageData(flash, 0, 0);
       shake(u < 1 ? 6 * (1 - u) : 0);
       if (u < 1) { raf = requestAnimationFrame(loop); return; }
 

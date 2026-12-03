@@ -13,7 +13,7 @@
       body.classList.add('about', 'pad');
       const cv = h('canvas', { class: 'px portrait', width: 48, height: 48, role: 'img', 'aria-label': 'Pixel portrait of Dan' });
       DanOS.pixelPortrait(cv, 48);
-      const real = h('img', { class: 'portrait real', src: 'assets/misc/portrait.png', alt: 'Dan Berman', hidden: true });
+      const real = h('img', { class: 'portrait real', src: 'assets/misc/portrait-288.png', alt: 'Dan Berman', hidden: true });
       const enhance = h('button', { class: 'btn small' }, 'Enhance');
       enhance.addEventListener('click', () => {
         const toReal = real.hidden;
@@ -739,8 +739,15 @@
   register({
     id: 'card', title: 'dan.vcf', deskLabel: 'dan.vcf', icon: 'card', accent: 'var(--B)', desktop: 4,
     w: 520, h: 540, fx: 0.8, fy: 0.3, minW: 320,
-    render(body) {
+    render(body, w, args) {
       body.classList.add('pad', 'vcard');
+      if (typeof qrcode === 'undefined') { // the QR library loads on first open, not with the page
+        body.append(h('p', { class: 'muted' }, 'Loading…'));
+        const s = h('script', { src: 'js/vendor/qrcode.js' });
+        s.onload = () => { if (!body.isConnected) return; body.replaceChildren(); this.render(body, w, args); };
+        document.head.append(s);
+        return;
+      }
       const job = C.jobs.find((j) => j.end == null) || C.jobs[0];
       const title = job.roles[0].title;
       // Every code uses the same QR version, so they all render the same size.

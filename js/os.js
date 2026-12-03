@@ -430,7 +430,7 @@ window.DanOS = (() => {
   // ---------- Pixel portrait ----------
   function pixelPortrait(cv, n) {
     const img = new Image();
-    img.src = 'assets/misc/portrait.png';
+    img.src = 'assets/misc/portrait-288.png'; // 22KB; the 800px original is 633KB
     img.onload = () => {
       const x = cv.getContext('2d');
       x.imageSmoothingEnabled = true;
