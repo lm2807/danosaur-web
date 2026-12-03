@@ -613,20 +613,58 @@
         else print(`dadsh: command not found: ${cmd}. Try \`help\`.`, 'err');
       };
 
+      // Bash-style Tab completion: one Tab fills in as much as is unambiguous,
+      // a second Tab lists the choices. Paths work from any directory.
+      let tabbed = false;
+      const ARGS = { man: ['dan'], hire: ['dan'], ping: ['dan', 'danosaur.com'] };
+      const complete = () => {
+        const v = input.value;
+        const cut = v.search(/\S*$/);
+        const word = v.slice(cut);
+        const before = v.slice(0, cut).trim().split(/\s+/).filter(Boolean);
+        const cmd = (before[0] || '').toLowerCase();
+        const slash = word.lastIndexOf('/') + 1;
+        const dirPart = word.slice(0, slash), base = word.slice(slash);
+        let pool;
+        if (!before.length) pool = Object.keys(cmds);
+        else if (ARGS[cmd]) pool = ARGS[cmd];
+        else {
+          const dir = dirPart ? resolve(dirPart) : cwd;
+          pool = [...(FS[dir] || [])];
+          if (cmd === 'cd' || cmd === 'ls') pool = pool.filter((x) => x.endsWith('/'));
+          if (cmd === 'cat' && dir === '~' && base.startsWith('.')) pool.push('.secrets');
+          if (cmd === 'open' && !dirPart) {
+            const apps = Object.keys(appAliases);
+            pool = [...pool.filter((x) => !apps.includes(x.replace(/\/$/, ''))), ...apps, ...C.photos.map((p) => p.file)];
+          }
+        }
+        const matches = [...new Set(pool)].filter((x) => x.toLowerCase().startsWith(base.toLowerCase())).sort();
+        if (!matches.length) return;
+        if (matches.length === 1) {
+          const m = matches[0];
+          input.value = v.slice(0, cut) + dirPart + m + (m.endsWith('/') ? '' : ' ');
+          return;
+        }
+        // Several matches: extend to their longest shared prefix...
+        let n = 0;
+        while (matches.every((m) => m[n] && m[n].toLowerCase() === matches[0][n].toLowerCase())) n++;
+        if (n > base.length) { input.value = v.slice(0, cut) + dirPart + matches[0].slice(0, n); tabbed = true; return; }
+        // ...and list them on the second Tab.
+        if (tabbed) {
+          print(promptEl.textContent + v, 'echo');
+          print(matches.join('   '), 'dim');
+          out.scrollTop = out.scrollHeight;
+        }
+        tabbed = true;
+      };
+
       input.addEventListener('keydown', (e) => {
         if (e.key === 'Enter') { run(input.value); input.value = ''; out.scrollTop = out.scrollHeight; }
         else if (e.key === 'ArrowUp') { if (hi > 0) input.value = hist[--hi]; e.preventDefault(); }
         else if (e.key === 'ArrowDown') { input.value = hi < hist.length - 1 ? hist[++hi] : (hi = hist.length, ''); e.preventDefault(); }
-        else if (e.key === 'Tab') {
-          e.preventDefault();
-          const v = input.value;
-          const parts = v.split(/\s+/);
-          const last = parts.pop();
-          const pool = parts.length ? (FS[cwd] || []).concat(Object.keys(appAliases)) : Object.keys(cmds);
-          const m = pool.filter((x) => x.startsWith(last));
-          if (m.length === 1) input.value = [...parts, m[0]].join(' ');
-          else if (m.length > 1) print(m.join('   '), 'dim');
-        } else if (e.key === 'l' && e.ctrlKey) { e.preventDefault(); cmds.clear(); }
+        else if (e.key === 'Tab') { e.preventDefault(); complete(); }
+        else if (e.key === 'l' && e.ctrlKey) { e.preventDefault(); cmds.clear(); }
+        if (e.key !== 'Tab') tabbed = false;
       });
 
       setPrompt();
