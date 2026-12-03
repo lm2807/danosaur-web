@@ -995,8 +995,42 @@ window.DanOS = (() => {
         }
     };
 
+    // Big Pink (US Bancorp Tower): a rose slab. The lower floors are ribbon
+    // windows in rose stone, in bays between stone piers; the top is an
+    // all-glass curtain wall whose lower edge steps down across each face
+    // like a staircase, with a glass strip running further down the far
+    // corner. West face lit, east face in shade.
+    const drawPink = (b) => {
+      const top = cityBase - b.h, w = b.w, ew = Math.round(w * 0.62); // west face width
+      // How far down (fraction of height) the glass reaches, column by column
+      const glassTo = (xx) => {
+        if (xx < ew) { const f = xx / ew; return f < 0.4 ? 0.26 : f < 0.72 ? 0.36 : 0.46; }
+        return xx >= w - 2 ? 0.62 : 0.46;
+      };
+      for (let xx = 0; xx < w; xx++) {
+        const east = xx >= ew, x = b.x + xx;
+        const GLASS = east ? P.h : P.r, SHINE = east ? P.r : P.o, STONE = east ? P.d : P.h; // east face: darker rose, not the dusk purple
+        const bayX = east ? xx - ew : xx;
+        for (let yy = 0; yy < b.h + 4; yy++) {
+          const y = top + yy;
+          let c;
+          if (yy < b.h * glassTo(xx)) c = hash(x, y) < 0.14 ? SHINE : GLASS; // curtain wall
+          else if (bayX % 4 === 0 && bayX > 0) c = STONE; // piers between bays
+          else if (yy % 2 === 1) c = hash(x, y) < 0.12 ? (east ? P.o : P.y) : GLASS; // ribbon windows, a few lit
+          else c = STONE; // rose stone spandrels
+          if (xx === ew - 1 && yy >= b.h * glassTo(xx)) c = P.r; // the lit corner
+          ground(x, y, c);
+        }
+      }
+      // Rooftop gear at the east corner, and the beacon
+      ground(b.x + w - 2, top - 1, P.g);
+      ground(b.x + w - 3, top - 1, P.G);
+      beacons.push([b.x + Math.floor(ew / 2), top - 1]);
+    };
+
     let stagAt = null;
     for (const b of SKYLINE) {
+      if (b.top === 'pink') { drawPink(b); continue; }
       if (b.top === 'koin') { drawKoin(b); continue; }
       if (b.top === 'broadway') { drawBroadway(b); continue; }
       if (b.top === 'antenna') {
@@ -1019,7 +1053,6 @@ window.DanOS = (() => {
           if (b.top === 'round' && yy < 2 && (xx < 2 - yy || xx > b.w - 3 + yy)) continue;
           if (b.top === 'fox' && yy < Math.round(roof * (1 - xx / (b.w - 1)) ** 2)) continue;
           if (b.top === 'barrel' && yy < roof && (xx - mid) ** 2 + (roof - yy) ** 2 > (b.w / 2) ** 2) continue;
-          if (b.top === 'pink' && yy === 0 && (xx < 1 || xx > b.w - 2)) continue;
           // Lit windows on the body
           const body = c === b.color && yy > roof + 1 && xx > inset && xx < b.w - 1 - inset;
           if (body && xx % 2 === 1 && yy % 3 === 1) c = hash(x, y) < 0.32 ? (hash(y, x) < 0.85 ? P.y : P.w) : P.k;
@@ -1033,7 +1066,6 @@ window.DanOS = (() => {
         for (let i = 1; i <= ah; i++) ground(cx, top - i, P.g);
         beacons.push([cx, top - ah - 1]);
       }
-      if (b.top === 'pink') beacons.push([cx, top - 1]);
       if (b.top === 'stag') stagAt = [cx, top];
     }
 
