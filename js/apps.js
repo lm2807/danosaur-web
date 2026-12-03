@@ -193,20 +193,32 @@
       };
       document.addEventListener('keydown', onKey);
       w.cleanup.push(() => document.removeEventListener('keydown', onKey));
+      // Jump straight to one photo (e.g. `open people-1.jpg` in the terminal).
+      const showFile = (file) => {
+        const p = C.photos.find((x) => x.file === file);
+        if (!p) return;
+        if (!list.includes(p)) setCat(p.cat);
+        view(list.indexOf(p));
+      };
       w.setCat = setCat;
+      w.showFile = showFile;
       setCat(cat);
+      if (args?.file) showFile(args.file);
     },
-    onReopen(w, args) { if (args?.cat) w.setCat(args.cat); },
+    onReopen(w, args) {
+      if (args?.file) w.showFile(args.file);
+      else if (args?.cat) w.setCat(args.cat);
+    },
   });
 
   // ---------------- Telescope (space photos) ----------------
   register({
     id: 'telescope', title: 'Telescope', icon: 'telescope', accent: 'var(--B)', dock: 4,
     w: 640, h: 600, fx: 0.7, fy: 0.2, bodyClass: 'dark', minW: 320,
-    render(body, w) {
+    render(body, w, args) {
       body.classList.add('scope');
       const targets = C.photos.filter((p) => p.cat === 'space');
-      let i = 0;
+      let i = Math.max(0, targets.findIndex((p) => p.file === args?.file));
       let zoomed = false;
       const img = h('img', { alt: '' });
       const lens = h('div', { class: 'lens' }, img, h('div', { class: 'crosshair', 'aria-hidden': 'true' }), h('div', { class: 'static', 'aria-hidden': 'true' }));
@@ -235,8 +247,13 @@
         lens.classList.add('slewing');
         setTimeout(() => { i = (i + d + targets.length) % targets.length; render(); }, 180);
       }
+      w.aim = (file) => {
+        const k = targets.findIndex((p) => p.file === file);
+        if (k >= 0 && k !== i) slew(k - i);
+      };
       render();
     },
+    onReopen(w, args) { if (args?.file) w.aim(args.file); },
   });
 
   // ---------------- Music ----------------
@@ -527,10 +544,12 @@
           if (!a) return print('open: what should I open? Try `open about`', 'err');
           if (appAliases[a]) { open(appAliases[a]); return print(`Opening ${DanOS.apps[appAliases[a]].title}…`); }
           const f = readFile(resolve(args[0]));
-          if (f?.photo) {
-            const p = C.photos.find((x) => x.file === f.photo);
-            open(p.cat === 'space' ? 'telescope' : 'photos', { cat: p.cat });
-            return print(`Opening ${f.photo}…`);
+          // A photo path, or just a photo's name from any directory.
+          const name = f?.photo || a.split('/').pop();
+          const p = C.photos.find((x) => x.file === name || x.file === `${name}.jpg`);
+          if (p) {
+            open(p.cat === 'space' ? 'telescope' : 'photos', { cat: p.cat, file: p.file });
+            return print(`Opening ${p.file}…`);
           }
           const job = C.jobs.find((j) => resolve(args[0]).endsWith(`${j.id}.txt`));
           if (job) { open('resume', { job: job.id }); return print(`Opening ${job.company}…`); }
@@ -612,7 +631,7 @@
 
       setPrompt();
       print('Last login: just now on ttys000');
-      print('Welcome to DanOS. Type `help` to get started.', 'green');
+      print('Welcome to DanOSaur. Type `help` to get started.', 'green');
       setTimeout(() => input.focus(), 50);
     },
   });
