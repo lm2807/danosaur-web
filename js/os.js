@@ -1063,11 +1063,13 @@ window.DanOS = (() => {
       const left = (yy) => (yy >= 10 && yy <= 12 ? 0 : 1);
       const right = (yy) => bw - 1 - (yy >= 2 && yy <= 8 ? Math.round(2 * Math.sin((Math.PI * (yy - 1)) / 8)) : 0) - (yy > 8 ? 1 : 0);
       const inside = (xx, yy) => yy < bh && xx >= left(yy) && xx <= right(yy) && yy >= top(xx);
+      const OR_X = 7, OR_W = 8; // where the OR crosses the bottom edge
+      const gap = (xx, yy) => yy === bh - 1 && xx >= OR_X - 1 && xx <= OR_X + OR_W; // no bulbs around it
       for (let yy = 0; yy < bh; yy++) {
         for (let xx = 0; xx < bw; xx++) {
           if (!inside(xx, yy)) continue;
           const edge = !inside(xx - 1, yy) || !inside(xx + 1, yy) || !inside(xx, yy - 1) || !inside(xx, yy + 1);
-          ground(sx + xx, by + yy, edge ? ((xx + yy) % 2 ? P.y : P.o) : P.k);
+          ground(sx + xx, by + yy, edge && !gap(xx, yy) ? ((xx + yy) % 2 ? P.y : P.o) : P.k);
         }
       }
       // Red neon: PDX, and a smaller OR straddling the bottom edge (the
@@ -1088,14 +1090,14 @@ window.DanOS = (() => {
         }
       };
       word('PDX', 3, 4, 1);
-      word('OR', 7, bh - 3, 1);
+      word('OR', OR_X, bh - 3, 1);
       for (const [xx, yy] of neon) ground(sx + xx, by + yy, P.r);
       // The bulbs, in order around the outline (by angle from the middle),
       // so the overlay can chase lights around them.
       const bulbs = [];
       for (let yy = 0; yy < bh; yy++)
         for (let xx = 0; xx < bw; xx++)
-          if (inside(xx, yy) && (!inside(xx - 1, yy) || !inside(xx + 1, yy) || !inside(xx, yy - 1) || !inside(xx, yy + 1))) bulbs.push([xx, yy]);
+          if (inside(xx, yy) && !gap(xx, yy) && (!inside(xx - 1, yy) || !inside(xx + 1, yy) || !inside(xx, yy - 1) || !inside(xx, yy + 1))) bulbs.push([xx, yy]);
       bulbs.sort((a, b) => Math.atan2(a[1] - bh / 2, a[0] - bw / 2) - Math.atan2(b[1] - bh / 2, b[0] - bw / 2));
       wallFx.sign = { x: sx / W, y: by / H, w: bw, h: bh, nh: Math.max(...neon.map(([, y]) => y)) + 1, px: 1 / W, py: 1 / H, bulbs, neon };
       // Steel legs down to the roof
