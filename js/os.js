@@ -508,8 +508,7 @@ window.DanOS = (() => {
   }
 
   function openDefaults() {
-    if (!isMobile()) open('readme');
-    open('about');
+    open('readme');
   }
 
   // ---------- Wallpaper: pixel Oregon night ----------

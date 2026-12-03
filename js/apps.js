@@ -794,11 +794,15 @@
         h('h2', {}, 'Welcome to DanOSaur!'),
         h('p', {}, 'Hi, I’m Dan. This is my corner of the internet, dressed up as a tiny pixel computer.'),
         h('ul', {},
-          h('li', {}, 'Click icons in the dock to open apps.'),
-          h('li', {}, 'Drag windows by their title bars.'),
+          ...(DanOS.isMobile()
+            ? [h('li', {}, 'Tap icons in the dock to open apps.')]
+            : [h('li', {}, 'Click icons in the dock to open apps.'), h('li', {}, 'Drag windows by their title bars.')]),
           h('li', {}, 'Open the Terminal and type ', h('code', {}, 'help'), '.'),
           h('li', {}, 'A dinosaur is hiding on the desktop.')),
-        h('p', {}, 'In a hurry? ', h('button', { class: 'linklike', onclick: () => open('resume') }, 'Résumé'), ' · ', h('button', { class: 'linklike', onclick: () => open('mail') }, 'Contact')),
+        h('p', { class: 'note-links' },
+          h('button', { class: 'linklike', onclick: () => open('about') }, 'About me'), ' · ',
+          h('button', { class: 'linklike', onclick: () => open('resume') }, 'Résumé'), ' · ',
+          h('button', { class: 'linklike', onclick: () => open('mail') }, 'Contact')),
       );
     },
   });

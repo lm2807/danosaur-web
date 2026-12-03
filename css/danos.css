@@ -437,6 +437,7 @@ img.portrait.real { object-fit: cover; }
 .note h2 { font-family: var(--font-px); font-size: 16px; margin: 0 0 10px; }
 .note ul { padding-left: 20px; }
 .note li { margin-bottom: 4px; }
+.note-links { font-size: 18px; }
 .note code { background: var(--k); color: var(--l); padding: 0 4px; font-family: var(--font-term); font-size: 18px; }
 
 /* ---------- Ticket Blaster ---------- */
@@ -459,6 +460,11 @@ img.portrait.real { object-fit: cover; }
   .win {
     left: 0 !important; top: 0 !important; width: 100% !important; height: 100% !important;
     border-width: 0 0 2px; box-shadow: none; min-width: 0;
+  }
+  /* Except the welcome note: a card that fits its text, floating on the desktop */
+  .win.sticky {
+    left: 12px !important; top: 12px !important; width: calc(100% - 24px) !important; height: auto !important;
+    max-height: calc(100% - 24px); border-width: 2px; box-shadow: var(--shadow);
   }
   .win-grip { display: none; }
   .win-zoom { visibility: hidden; }
