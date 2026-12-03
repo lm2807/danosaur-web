@@ -122,7 +122,7 @@
         body.querySelectorAll('[data-id]').forEach((b) => b.classList.toggle('current', b.dataset.id === j.id));
         main.replaceChildren(
           h('header', { class: 'job-head' },
-            h('div', { class: 'badge', style: `background:${j.color}` }, j.mono),
+            h('div', { class: 'badge', style: `background:${j.color}` }, Sprites.defs[`co_${j.id}`] ? Sprites.img(`co_${j.id}`, 3, '') : j.mono),
             h('h2', {}, j.company)),
           ...j.roles.map((r) => h('section', { class: 'role' },
             h('h3', {}, r.title),

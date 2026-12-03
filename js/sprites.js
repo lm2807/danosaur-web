@@ -94,7 +94,7 @@ window.Sprites = (() => {
     '...............kkkkkkkkkkkkkkkkkk...............',
     '..................kkkkkkkkkkkk..................',
   ];
-  const FLAT = new Set(['logo', 'logoM']);
+  const FLAT = new Set(['logo', 'logoM', 'co_sandboxaq']);
 
   // Social icons (menu bar, About, business card). Drawn flat.
   D.soc_linkedin = [
@@ -337,6 +337,94 @@ window.Sprites = (() => {
     '.wwwwkhhhhhhhhhk',
     '.wwwwkhhhhhhhhhk',
     '.....kkkkkkkkkkk',
+  ];
+
+  // Résumé emblems, one per company (shown in the job header badge).
+  // Pixar: the Luxo ball.
+  D.co_pixar = [
+    '..............',
+    '.....yyyy.....',
+    '...yyyyyyyy...',
+    '..ywyyyryyyy..',
+    '..wyyyrrryyy..',
+    '.yyyyrrrrryyy.',
+    '.yyyyyrrryyyy.',
+    '.yyyyyryryyyy.',
+    '.BBByyyyyyyBB.',
+    '.yBBBBBBBBBBo.',
+    '..yyBBBBBByo..',
+    '..yyyyyyyyoo..',
+    '...yyyyyooo...',
+    '.....oooo.....',
+  ];
+  // LAIKA: a Coraline-style sewing button.
+  D.co_laika = [
+    '..............',
+    '.....GGGG.....',
+    '...GGGGGGGG...',
+    '..GGgdddddGG..',
+    '..GgdddddddG..',
+    '.GGddkkdkkdGG.',
+    '.GGddkkdkkdGG.',
+    '.GGddddddddGG.',
+    '.GGddkkdkkdGG.',
+    '..GddkkdkkdG..',
+    '..GGddddddGG..',
+    '...GGGGGGGG...',
+    '.....GGGG.....',
+    '..............',
+  ];
+  // Fastly: a stopwatch (their logo, and the point of a CDN).
+  D.co_fastly = [
+    '..............',
+    '......gg......',
+    '......GG......',
+    '....gggggg....',
+    '...gwwwGwwg...',
+    '..gwwwwwwrwg..',
+    '..gwwwwwrwwg..',
+    '..gwwwkrwwwg..',
+    '..gGwwkwwwwG..',
+    '..gwwwwwwwwg..',
+    '..gwwwwwwwwg..',
+    '...gwwwwwwg...',
+    '....gggGgg....',
+    '..............',
+  ];
+  // Marqeta: a payment card.
+  D.co_marqeta = [
+    '..............',
+    '..............',
+    '..............',
+    '.dddddddddddd.',
+    '.dddddddddddd.',
+    '.ddyyyddddddd.',
+    '.ddyoyddddlld.',
+    '.dddddddddddd.',
+    '.ddggdggdggdd.',
+    '.dddddddddddd.',
+    '.dddddddddddd.',
+    '..............',
+    '..............',
+    '..............',
+  ];
+  // SandboxAQ: an atom, for the Q in AQ. Drawn flat, in ink.
+  D.co_sandboxaq = [
+    '.......k.......',
+    '......k.k......',
+    '......k.k......',
+    '..kk.k...k.kk..',
+    '.k..kkk.kkk..k.',
+    '.k...kkkkk...k.',
+    '..k..kwwwk..k..',
+    '...kkkwwwkkk...',
+    '..k..kwwwk..k..',
+    '.k...kkkkk...k.',
+    '.k..kkk.kkk..k.',
+    '..kk.k...k.kk..',
+    '......k.k......',
+    '......k.k......',
+    '.......k.......',
   ];
 
   D.camera = [
