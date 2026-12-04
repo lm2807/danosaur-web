@@ -451,6 +451,40 @@ window.DanOS = (() => {
     };
   }
 
+  // The login portrait is its own Enhance button: a magnifier badge on its
+  // edge, and a click sharpens the pixel portrait in a few steps (CSI-style)
+  // before swapping in the real photo. Another click pixelates it again.
+  function enhanceable(cv) {
+    const SRC = 'assets/misc/portrait-288.png';
+    const real = h('img', { class: 'login-portrait real', src: SRC, alt: '', hidden: true });
+    const btn = h('button', { class: 'login-face', type: 'button', 'aria-label': 'Enhance Dan’s photo', 'aria-pressed': 'false', title: 'Enhance' },
+      cv, real, h('span', { class: 'mag', 'aria-hidden': 'true' }, Sprites.img('mag', 2, '')));
+    const img = new Image();
+    img.src = SRC;
+    let busy = false;
+    const draw = (n) => {
+      cv.width = cv.height = n;
+      const x = cv.getContext('2d');
+      x.imageSmoothingEnabled = true;
+      x.drawImage(img, 0, 0, n, n);
+    };
+    btn.addEventListener('click', async () => {
+      if (busy || !img.complete) return;
+      busy = true;
+      const toReal = real.hidden;
+      const steps = reduced() ? [] : toReal ? [56, 80, 112] : [112, 80, 56];
+      if (!toReal) { real.hidden = true; cv.hidden = false; }
+      for (const n of steps) { draw(n); await wait(110); }
+      if (toReal) { real.hidden = false; cv.hidden = true; } else { cv.width = cv.height = 40; pixelPortrait(cv, 40); }
+      btn.setAttribute('aria-pressed', String(toReal));
+      btn.setAttribute('aria-label', toReal ? 'Pixelate Dan’s photo' : 'Enhance Dan’s photo');
+      btn.title = toReal ? 'Pixelate' : 'Enhance';
+      btn.classList.toggle('real', toReal);
+      busy = false;
+    });
+    return btn;
+  }
+
   // ---------- Boot / login / shutdown ----------
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -482,12 +516,13 @@ window.DanOS = (() => {
       const b = $('#boot');
       b.innerHTML = '';
       b.className = 'boot login-screen';
-      const pc = h('canvas', { class: 'px login-portrait', width: 40, height: 40, role: 'img', 'aria-label': 'Pixel portrait of Dan' });
+      const pc = h('canvas', { class: 'px login-portrait', width: 40, height: 40 });
       pixelPortrait(pc, 40);
+      const face = enhanceable(pc);
       const status = h('ul', { class: 'login-status', 'aria-live': 'polite' });
       const btn = h('button', { class: 'btn primary big' }, 'Log in as Guest  ⏎');
       const panel = h('div', { class: 'login' },
-        pc,
+        face,
         h('h1', {}, 'Dan Berman'),
         h('p', { class: 'muted' }, 'IT leader · musician · photographer · space nerd'),
         btn,
@@ -496,6 +531,8 @@ window.DanOS = (() => {
       );
       b.append(panel);
       btn.focus();
+      // After a mouse or touch click on the photo, Enter should still log in.
+      face.addEventListener('click', (e) => { if (e.detail > 0) btn.focus(); });
       btn.addEventListener('click', async () => {
         btn.disabled = true;
         if (state.sound) Music.chime();
