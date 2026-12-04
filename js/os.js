@@ -862,16 +862,27 @@ window.DanOS = (() => {
 
     // Foothills in front of the mountain's base
     const ridgeBack = (x) => Math.round(horizon - (Math.sin(x * 0.05) * 3 + Math.sin(x * 0.013 + 1) * 6 + 8));
+    // Portland skyline layout (unit = height of the tallest tower), needed here
+    // so the foothill lights can leave room around the White Stag sign.
+    const U = Math.max(24, Math.round(peakH * 0.8));
+    const cityBase = Math.round(H * 0.9) - 2;
+    const cityX = W * 0.6 - peakH * 1.05; // offset left of the mountain
+    const stagW = Math.max(3, Math.round(0.4 * U));
+    const signCX = Math.round(cityX - 1.56 * U) + stagW / 2; // centre of the sign board
+
     // Foothills: a faint haze speckle toward the crest, and the warm lights of
-    // distant houses, gathered loosely into neighborhoods.
+    // distant houses, gathered loosely into neighborhoods. Fewer behind the
+    // sign and stag so they stand clear; a few more toward the east (right).
     const HAZE = hex('#3c4563'); // a step lighter than the hills
     for (let x = 0; x < W; x++) {
       const top = ridgeBack(x);
       const hood = Math.sin(x * 0.11) + Math.sin(x * 0.037 + 1) > 0.6;
+      const nearSign = Math.max(0, 1 - Math.max(0, Math.abs(x - signCX) - 13) / 10); // 1 behind the sign, fading over 10px
+      const density = (1 - 0.85 * nearSign) * (1 + 0.8 * Math.max(0, (x / W - 0.55) / 0.45));
       for (let y = Math.max(0, top); y < H; y++) {
         const d = y - top;
         let c = P.d;
-        if (d > 2 && hash(x * 3, y * 7) < (hood ? 0.07 : 0.022)) c = hash(y, x) < 0.65 ? P.o : P.y;
+        if (d > 2 && hash(x * 3, y * 7) < (hood ? 0.07 : 0.022) * density) c = hash(y, x) < 0.65 ? P.o : P.y;
         else if (hash(x, y) < 0.42 - d * 0.04) c = HAZE;
         ground(x, y, c);
       }
@@ -901,9 +912,6 @@ window.DanOS = (() => {
     }
 
     // Portland skyline. Unit = height of the tallest tower.
-    const U = Math.max(24, Math.round(peakH * 0.8));
-    const cityBase = Math.round(H * 0.9) - 2;
-    const cityX = W * 0.6 - peakH * 1.05; // offset left of the mountain
     const tower = (dx, w, h, color, top) => ({ x: Math.round(cityX + dx * U), w: Math.max(3, Math.round(w * U)), h: Math.round(h * U), color, top });
     const SKYLINE = [
       tower(-1.56, 0.4, 0.14, P.h, 'stag'), // White Stag building (sign drawn below)
