@@ -46,7 +46,6 @@ Spoilers: the moon on the wallpaper is tonight's real phase (preview others with
 
 - [ ] Fastly dates: the live site says Feb 2022 – Oct 2023, the same as Marqeta. The prototype uses Mar 2021 – Feb 2022 (inferred). Confirm.
 - [x] Full-resolution photos (35, from Dan's originals, 2026-12-03).
-- [ ] Photo captions (`photos` in `content.js`), including the unidentified Telescope target.
 - [x] Tapedeck plays 30-second iTunes previews of Dan's favorite bands. Apple's rules: stream from Apple only (no downloading or re-hosting), credit “courtesy of iTunes”, and link each track to its store page.
 - [x] Contact form: the Mail app sends through `functions/api/contact.js` (Turnstile, then the Apps Script: a Sheet row plus a styled email; the Google Form is the fallback). The form's address is no longer on the site, but it was public before, so a fresh copy of the form would shut out bots that already know it.
 - [x] Hosting: Cloudflare Pages project `danosaur` (lm2807 account), live at www.danosaur.com since 2026-12-03. DNS moved from Hover to Cloudflare; danosaur.com redirects to www (a Redirect Rule in the dashboard).

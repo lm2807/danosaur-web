@@ -206,7 +206,7 @@
         viewer.hidden = false;
         // The photo scales up to fill its frame (keeping its shape, so the
         // white border hugs the picture); --ar comes from the image itself.
-        const img = h('img', { ...photoSet(p), alt: p.caption || `${p.cat} photo by Dan Berman` });
+        const img = h('img', { ...photoSet(p), alt: p.target ? `${p.target.split(' · ').pop()}, photographed by Dan Berman` : `${p.cat} photo by Dan Berman` });
         const fit = () => { if (img.naturalWidth) img.style.setProperty('--ar', img.naturalWidth / img.naturalHeight); };
         img.addEventListener('load', fit);
         fit();
@@ -219,7 +219,6 @@
             h('button', { class: 'btn v-nav', 'aria-label': 'Previous photo', onclick: () => view(i - 1) }, '◀'),
             h('div', { class: 'v-img' }, img),
             h('button', { class: 'btn v-nav', 'aria-label': 'Next photo', onclick: () => view(i + 1) }, '▶')),
-          h('div', { class: 'v-cap muted' }, p.caption || p.note || 'Caption coming soon.'),
         );
         w.viewIndex = i;
       }

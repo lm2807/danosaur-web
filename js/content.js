@@ -155,7 +155,7 @@ window.Content = {
     },
   ],
 
-  // Photos from the current Photo page. Captions are TODO for Dan.
+  // Lightbox photos. Space ones also feed the Telescope (target, RA/Dec, note).
   photos: [
     // assets/photos/<file> is 2048px; md/ is 1280px and thumbs/ 480px.
     ...Array.from({ length: 12 }, (_, i) => ({ cat: 'people', file: `people-${i + 1}.jpg` })),
