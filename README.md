@@ -44,7 +44,7 @@ Spoilers: the moon on the wallpaper is tonight's real phase (preview others with
 
 ## TODO
 
-- [x] Fastly dates: January 2021 – February 2022 (from Dan, 2026-12-03).
+- [x] Fastly dates: March 2021 – February 2022 (confirmed by Dan, 2026-12-03).
 - [x] Full-resolution photos (35, from Dan's originals, 2026-12-03).
 - [x] Tapedeck plays 30-second iTunes previews of Dan's favorite bands. Apple's rules: stream from Apple only (no downloading or re-hosting), credit “courtesy of iTunes”, and link each track to its store page.
 - [x] Contact form: the Mail app sends through `functions/api/contact.js` (Turnstile, then the Apps Script: a Sheet row plus a styled email; the Google Form is the fallback). The form's address is no longer on the site, but it was public before, so a fresh copy of the form would shut out bots that already know it.

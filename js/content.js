@@ -48,9 +48,9 @@ window.Content = {
     {
       // TODO(dan): the live site lists Feb 2022 – Oct 2023 here (same as Marqeta).
       // March 2021 – February 2022 is inferred from the gap between Pixar and Marqeta.
-      id: 'fastly', company: 'Fastly', mono: 'F', color: '#b13e53', start: 2021.0, end: 2022.08,
+      id: 'fastly', company: 'Fastly', mono: 'F', color: '#b13e53', start: 2021.17, end: 2022.08,
       roles: [{
-        title: 'Senior IT Systems Engineer', dates: 'January 2021 – February 2022',
+        title: 'Senior IT Systems Engineer', dates: 'March 2021 – February 2022',
         bullets: [
           'Served as a technical leader and mentor for the entire IT department with respect to identity and user lifecycle.',
           'Automated ~70% of a nearly entirely manual employee offboarding process using a combination of IPaaS tools including BetterCloud and Okta Workflows.',
