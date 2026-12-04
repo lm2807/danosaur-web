@@ -1,12 +1,16 @@
 // Cloudflare Pages Function: the Mail app's contact form.
 // 1. Checks the visitor passed Cloudflare Turnstile (the CAPTCHA).
-// 2. Forwards the message to Dan's Google Form, which logs it and emails Dan.
-// The form's ID and field names live in the CONTACT_FORM secret, not in this
-// public repo, so bots can't skip the CAPTCHA by posting to the form directly.
+// 2. Hands the message to Dan's Apps Script web app (apps-script/Code.gs),
+//    which logs it in a Google Sheet and emails Dan a DanOSaur-styled copy.
+//    If that fails, it falls back to his Google Form, so nothing is lost.
+// The script's URL and the form's ID live in secrets, not in this public
+// repo, so bots can't skip the CAPTCHA by posting to them directly.
 //
 // Secrets (wrangler pages secret put … --project-name danosaur):
-//   TURNSTILE_SECRET  the widget's secret key
-//   CONTACT_FORM      {"id":"1FAIpQ…","name":"entry.…","email":"entry.…","message":"entry.…"}
+//   TURNSTILE_SECRET     the widget's secret key
+//   CONTACT_HOOK_URL     the Apps Script web app's /exec URL
+//   CONTACT_HOOK_SECRET  shared with the script's SECRET
+//   CONTACT_FORM         fallback: {"id":"1FAIpQ…","name":"entry.…","email":"entry.…","message":"entry.…"}
 
 const LIMITS = { name: 100, email: 200, subject: 150, message: 5000 };
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -39,14 +43,52 @@ export async function onRequestPost({ request, env }) {
   }).then((r) => r.json()).catch(() => ({ success: false }));
   if (!check.success) return reply(403, 'The human check didn’t go through. Please try again.');
 
+  const cf = request.cf || {};
+  const extra = {
+    location: [cf.city, cf.region, cf.country].filter(Boolean).join(', '),
+    device: device(request.headers.get('User-Agent') || ''),
+  };
+  if (await toSheet(env, f, extra) || await toForm(env, f)) return reply(200);
+  return reply(502, 'The mail server is having a moment. Please try again later.');
+}
+
+// Apps Script answers 200 even on errors (after a redirect), so check its JSON.
+async function toSheet(env, f, extra) {
+  if (!env.CONTACT_HOOK_URL || !env.CONTACT_HOOK_SECRET) return false;
+  try {
+    const r = await fetch(env.CONTACT_HOOK_URL, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ secret: env.CONTACT_HOOK_SECRET, ...f, ...extra }),
+      redirect: 'follow',
+    });
+    const j = await r.json();
+    if (!j.ok) console.error('contact hook refused:', j.error);
+    return !!j.ok;
+  } catch (e) {
+    console.error('contact hook failed:', e.message);
+    return false;
+  }
+}
+
+async function toForm(env, f) {
+  if (!env.CONTACT_FORM) return false;
   const form = JSON.parse(env.CONTACT_FORM);
   const message = f.subject ? `Subject: ${f.subject}\n\n${f.message}` : f.message;
   const res = await fetch(`https://docs.google.com/forms/d/e/${form.id}/formResponse`, {
     method: 'POST',
     body: new URLSearchParams({ [form.name]: f.name, [form.email]: f.email, [form.message]: message }),
   }).catch(() => null);
-  if (!res?.ok) return reply(502, 'The mail server is having a moment. Please try again later.');
-  return reply(200);
+  return !!res?.ok;
+}
+
+// "Chrome on macOS", from the User-Agent. Order matters: Edge and Opera say Chrome too.
+function device(ua) {
+  const browser = [[/Edg\//, 'Edge'], [/OPR\//, 'Opera'], [/Firefox\//, 'Firefox'], [/CriOS|Chrome\//, 'Chrome'], [/Safari\//, 'Safari']]
+    .find(([re]) => re.test(ua))?.[1];
+  const os = [[/iPhone/, 'iPhone'], [/iPad/, 'iPad'], [/Android/, 'Android'], [/Mac OS X|Macintosh/, 'macOS'], [/Windows/, 'Windows'], [/CrOS/, 'ChromeOS'], [/Linux/, 'Linux']]
+    .find(([re]) => re.test(ua))?.[1];
+  return [browser, os].filter(Boolean).join(' on ');
 }
 
 export const onRequest = () => new Response('Method not allowed', { status: 405, headers: { allow: 'POST' } });
