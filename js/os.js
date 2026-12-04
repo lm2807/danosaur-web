@@ -871,13 +871,23 @@ window.DanOS = (() => {
     const forestY = (x) => Math.round(H * 0.9 + Math.sin(x * 0.04) * 3 + Math.sin(x * 0.11) * 1.5);
     const midY = (x) => forestY(x) - 9 + Math.round(Math.sin(x * 0.07 + 2) * 2);
     for (let x = 0; x < W; x++) for (let y = midY(x); y < H; y++) ground(x, y, P.d);
+    // Ragged Douglas firs: a 1–2px leader, then tiers of four rows that widen
+    // and step back in (half-widths k, k+1, k+1, k+2, then k+1…), with lopsided
+    // branches below the first tier. R is the tree's own seeded random.
+    const tree = (x, base, th, col, R) => {
+      const top = base - th, lead = 1 + Math.floor(R() * 2);
+      for (let i = 0; i < th; i++) {
+        const j = i - lead;
+        const hw = j < 0 ? 0 : Math.floor(j / 4) + [0, 1, 1, 2][j % 4];
+        let l = -hw, r = hw;
+        if (j >= 4) { if (R() < 0.3) l -= 1; else if (R() < 0.15) l += 1; if (R() < 0.3) r += 1; else if (R() < 0.15) r -= 1; }
+        for (let k = l; k <= r; k++) ground(x + k, top + i, col);
+      }
+    };
     const BT = rng(99);
     for (let x = 1; x < W; x += 2 + Math.floor(BT() * 3)) {
       const base = midY(x), th = 4 + Math.floor(BT() * 7);
-      for (let i = 0; i < th; i++) {
-        const hw = Math.floor((i / th) * (th / 3.4)) + (i % 3 === 0 ? 1 : 0);
-        for (let k = -hw; k <= hw; k++) ground(x + k, base - th + i, P.d);
-      }
+      tree(x, base, th, P.d, rng(x * 31 + 7));
     }
 
     // Portland skyline. Unit = height of the tallest tower.
@@ -1232,10 +1242,7 @@ window.DanOS = (() => {
     const T = rng(42);
     for (let x = 2; x < W; x += 2 + Math.floor(T() * 4)) {
       const base = forestY(x), th = 6 + Math.floor(T() * 10);
-      for (let i = 0; i < th; i++) {
-        const hw = Math.floor((i / th) * (th / 3.2)) + (i % 3 === 0 ? 1 : 0);
-        for (let k = -hw; k <= hw; k++) ground(x + k, base - th + i, P.k);
-      }
+      tree(x, base, th, P.k, rng(x * 17 + 3));
     }
 
     // Stars hidden behind terrain don't twinkle.
