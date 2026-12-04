@@ -137,18 +137,21 @@ window.Sprites = (() => {
     '...kwwwk...',
   ];
   // dan.vcf: a business card with a tiny DanOSaur avatar.
+  // The empty border leaves room for the automatic outline, so the white card
+  // still reads on white windows.
   D.card = [
-    'wwwwwwwwwwwwwwww',
-    'wwnnnwwwwwwwwwww',
-    'wweeewwkkkkkkkww',
-    'wwekewwwwwwwwwww',
-    'wweeewwggggggwww',
-    'wwwwwwwwwwwwwwww',
-    'wwwwwwwwwwwwwwww',
-    'wBwggggwrwggggww',
-    'wwwwwwwwwwwwwwww',
-    'wkwggggwwwwwwwww',
-    'wwwwwwwwwwwwwwww',
+    '................',
+    '.wwwwwwwwwwwwww.',
+    '.wnnnwwwwwwwwww.',
+    '.weeewkkkkkkkww.',
+    '.wekewwwwwwwwww.',
+    '.weeewggggggwww.',
+    '.wwwwwwwwwwwwww.',
+    '.wBwggggwrwgggw.',
+    '.wwwwwwwwwwwwww.',
+    '.wkwggggwwwwwww.',
+    '.wwwwwwwwwwwwww.',
+    '................',
   ];
 
   // Weather icons (menu bar + Weather app). Outlines are drawn in, so they render flat.
