@@ -72,8 +72,9 @@ function sheet_(ss) {
     s.setFrozenRows(1);
     s.getRange(1, 1, 1, COLUMNS.length).setFontWeight('bold').setBackground('#1a1c2c').setFontColor('#f4f4f4');
     s.getRange('A:A').setNumberFormat('yyyy-mm-dd h:mm am/pm');
-    s.setColumnWidth(5, 420);
-    s.getRange('E:E').setWrap(true);
+    const msg = COLUMNS.indexOf('Message') + 1;
+    s.setColumnWidth(msg, 420);
+    s.getRange(1, msg, s.getMaxRows(), 1).setWrap(true);
   }
   return s;
 }
