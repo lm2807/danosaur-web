@@ -3,6 +3,9 @@
   const { h, register, open, dialog } = DanOS;
   const C = Content;
   const photoSrc = (p) => `assets/photos/${p.file}`;
+  const thumbSrc = (p) => `assets/photos/thumbs/${p.file}`;
+  // Full view: 1280px for phones and smaller windows, 2048px for big Retina screens.
+  const photoSet = (p) => ({ src: `assets/photos/md/${p.file}`, srcset: `assets/photos/md/${p.file} 1280w, ${photoSrc(p)} 2048w`, sizes: '(max-width: 720px) 100vw, 900px' });
   const ext = (href, label) => h('a', { href, target: '_blank', rel: 'noopener' }, label);
 
   // ---------------- About This Dan ----------------
@@ -193,7 +196,7 @@
         count.textContent = `${list.length} photos`;
         grid.replaceChildren(...list.map((p, i) =>
           h('button', { class: 'thumb', onclick: () => view(i), 'aria-label': `Open ${p.file}` },
-            h('img', { src: photoSrc(p), alt: '', loading: 'lazy' }),
+            h('img', { src: thumbSrc(p), alt: '', loading: 'lazy' }),
             h('span', {}, p.file.replace('.jpg', '').toUpperCase()))));
         viewer.hidden = true;
       }
@@ -203,7 +206,7 @@
         viewer.hidden = false;
         // The photo scales up to fill its frame (keeping its shape, so the
         // white border hugs the picture); --ar comes from the image itself.
-        const img = h('img', { src: photoSrc(p), alt: p.caption || `${p.cat} photo by Dan Berman` });
+        const img = h('img', { ...photoSet(p), alt: p.caption || `${p.cat} photo by Dan Berman` });
         const fit = () => { if (img.naturalWidth) img.style.setProperty('--ar', img.naturalWidth / img.naturalHeight); };
         img.addEventListener('load', fit);
         fit();

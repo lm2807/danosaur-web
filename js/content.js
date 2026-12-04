@@ -157,13 +157,15 @@ window.Content = {
 
   // Photos from the current Photo page. Captions are TODO for Dan.
   photos: [
-    ...[1, 2, 3, 4, 5, 6, 7].map((n) => ({ cat: 'people', file: `people-${n}.jpg` })),
-    ...[1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => ({ cat: 'places', file: `places-${n}.jpg` })),
-    ...[1, 2, 3, 4, 5].map((n) => ({ cat: 'things', file: `things-${n}.jpg` })),
+    // assets/photos/<file> is 2048px; md/ is 1280px and thumbs/ 480px.
+    ...Array.from({ length: 12 }, (_, i) => ({ cat: 'people', file: `people-${i + 1}.jpg` })),
+    ...Array.from({ length: 10 }, (_, i) => ({ cat: 'places', file: `places-${i + 1}.jpg` })),
+    ...Array.from({ length: 8 }, (_, i) => ({ cat: 'things', file: `things-${i + 1}.jpg` })),
     { cat: 'space', file: 'space-2.jpg', target: 'M31 · ANDROMEDA GALAXY', ra: '00h 42m 44s', dec: '+41° 16′ 09″', note: '2.5 million light-years away' },
     { cat: 'space', file: 'space-3.jpg', target: 'LUNA', ra: 'VARIES', dec: 'VARIES', note: '384,400 km away. Still not made of cheese.' },
     { cat: 'space', file: 'space-4.jpg', target: 'SOL · TOTAL ECLIPSE', ra: 'VARIES', dec: 'VARIES', note: 'Totality: corona visible.' },
     { cat: 'space', file: 'space-1.jpg', target: 'M27 · DUMBBELL NEBULA', ra: '19h 59m 36s', dec: '+22° 43′ 16″', note: 'Planetary nebula in Vulpecula, ~1,360 light-years away' },
+    { cat: 'space', file: 'space-5.jpg', target: 'M42 · ORION NEBULA', ra: '05h 35m 17s', dec: '−05° 23′ 28″', note: 'Stellar nursery in Orion’s sword, ~1,344 light-years away' },
   ],
 
   // Tapedeck: Dan's favorite bands. Track IDs are iTunes track IDs; titles,
