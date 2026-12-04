@@ -1100,23 +1100,21 @@ window.DanOS = (() => {
       if (b.top === 'stag') stagAt = [cx, top];
     }
 
-    // Oregon Convention Center (east bank): a low cream drum with a band of
-    // lit windows. Each of its two spires is a wide green-glass pyramid on the
-    // roof, a narrow lattice tower with a setback, a small cap and a needle.
+    // Oregon Convention Center (east bank): a long low hall with pale walls
+    // and two rows of windows; the front trees cover its base. Each of its two
+    // spires is a wide green-glass pyramid on the roof, a narrow lattice tower
+    // with a setback, a small cap and a needle.
     const occX = Math.round(cityX + 0.9 * U), occW = Math.round(0.58 * U);
     const occH = Math.max(4, Math.round(0.09 * U));
-    const occTop = cityBase - 5 - occH;
+    const occTop = cityBase - 6 - occH;
     for (let xx = 0; xx < occW; xx++) {
-      // slight curve to the roofline: the drum bulges toward the viewer
+      // slight curve to the roofline: the hall bulges toward the viewer
       const sag = Math.round(1.5 * Math.cos((Math.PI * (xx - occW / 2)) / occW));
       for (let y = occTop - sag; y < cityBase + 4; y++) {
         const yy = y - (occTop - sag);
-        let c = P.d; // cream walls, in dusk shadow
-        if (yy === 0) c = P.G; // roof edge
-        else if (yy === 1) c = P.g; // fascia
-        else if (yy >= 3 && yy <= 4) c = xx % 3 === 2 || hash(occX + xx, y) < 0.35 ? P.d : P.o; // band of warm windows
-        else if (yy > 4) c = P.d;
-        if (xx === occW - 1 && c === P.G) c = P.d;
+        let c = P.G; // pale walls in dusk shadow
+        if (yy === 0) c = P.g; // roof edge
+        else if ((yy === 3 || yy === 5) && xx % 3 === 1) c = hash(occX + xx, y) < 0.7 ? P.y : P.n; // windows, mostly lit
         ground(occX + xx, y, c);
       }
     }
@@ -1241,7 +1239,8 @@ window.DanOS = (() => {
     for (let x = 0; x < W; x++) for (let y = forestY(x); y < H; y++) ground(x, y, P.k);
     const T = rng(42);
     for (let x = 2; x < W; x += 2 + Math.floor(T() * 4)) {
-      const base = forestY(x), th = 6 + Math.floor(T() * 10);
+      const base = forestY(x);
+      let th = 6 + Math.floor(T() * 10);
       tree(x, base, th, P.k, rng(x * 17 + 3));
     }
 
