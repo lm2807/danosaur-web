@@ -1,6 +1,6 @@
 // Cloudflare Pages Function: the Mail app's contact form.
 // 1. Checks the visitor passed Cloudflare Turnstile (the CAPTCHA).
-// 2. Hands the message to Dan's Apps Script web app (apps-script/Code.gs),
+// 2. Replies at once, then hands the message to Dan's Apps Script web app (apps-script/Code.gs),
 //    which logs it in a Google Sheet and emails Dan a DanOSaur-styled copy.
 //    If that fails, it falls back to his Google Form, so nothing is lost.
 // The script's URL and the form's ID live in secrets, not in this public
@@ -17,7 +17,7 @@ const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 const reply = (status, error) => Response.json(error ? { ok: false, error } : { ok: true }, { status });
 
-export async function onRequestPost({ request, env }) {
+export async function onRequestPost({ request, env, waitUntil }) {
   let body;
   try { body = await request.json(); } catch { return reply(400, 'Bad request.'); }
   const f = {};
@@ -48,8 +48,14 @@ export async function onRequestPost({ request, env }) {
     location: [cf.city, cf.region, cf.country].filter(Boolean).join(', '),
     device: device(request.headers.get('User-Agent') || ''),
   };
-  if (await toSheet(env, f, extra) || await toForm(env, f)) return reply(200);
-  return reply(502, 'The mail server is having a moment. Please try again later.');
+  // Reply as soon as the visitor is verified; the Sheet and email (1–4 s at
+  // Google) finish in the background. If the script fails, the Google Form
+  // gets the message instead; if that fails too, it's in the Cloudflare logs.
+  waitUntil((async () => {
+    if (await toSheet(env, f, extra) || await toForm(env, f)) return;
+    console.error('contact: not delivered', JSON.stringify({ name: f.name, email: f.email, message: f.message }));
+  })());
+  return reply(200);
 }
 
 // Apps Script answers 200 even on errors (after a redirect), so check its JSON.
