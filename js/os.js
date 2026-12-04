@@ -862,9 +862,19 @@ window.DanOS = (() => {
 
     // Foothills in front of the mountain's base
     const ridgeBack = (x) => Math.round(horizon - (Math.sin(x * 0.05) * 3 + Math.sin(x * 0.013 + 1) * 6 + 8));
+    // Foothills: a faint haze speckle toward the crest, and the warm lights of
+    // distant houses, gathered loosely into neighborhoods.
+    const HAZE = hex('#3c4563'); // a step lighter than the hills
     for (let x = 0; x < W; x++) {
       const top = ridgeBack(x);
-      for (let y = Math.max(0, top); y < H; y++) ground(x, y, P.d);
+      const hood = Math.sin(x * 0.11) + Math.sin(x * 0.037 + 1) > 0.6;
+      for (let y = Math.max(0, top); y < H; y++) {
+        const d = y - top;
+        let c = P.d;
+        if (d > 2 && hash(x * 3, y * 7) < (hood ? 0.07 : 0.022)) c = hash(y, x) < 0.65 ? P.o : P.y;
+        else if (hash(x, y) < 0.42 - d * 0.04) c = HAZE;
+        ground(x, y, c);
+      }
     }
 
     // Back tree line: pines behind the city, in front of the foothills.
