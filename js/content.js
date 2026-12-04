@@ -23,7 +23,7 @@ window.Content = {
         title: 'Head of IT', dates: 'October 2023 – Present',
         bullets: [
           'Served as SandboxAQ’s first IT hire, establishing IT as a formal function and building it from a team of one into a globally distributed, multi-person organization.',
-          'Drove secure AI enablement at SandboxAQ by launching Glean company-wide for enterprise search and knowledge discovery, coordinating the Claude Enterprise rollout, and guiding the phased migration of Claude workloads to Cloudflare AI Gateway for better visibility into AI usage and spend.',
+          'Drove secure AI enablement by launching Glean company-wide for enterprise search and knowledge discovery, coordinating the Claude Enterprise rollout, and guiding the phased migration of Claude workloads to Cloudflare AI Gateway for better visibility into AI usage and spend.',
           'Designed and implemented the entire IT stack from the ground up, including identity, endpoint management, collaboration, ticketing, access governance, device lifecycle, and automation tooling tailored to a remote-first environment.',
           'Partnered with Information Security and leadership to successfully guide SandboxAQ through ISO 27001, SOC 2, and CMMC audits, translating abstract control requirements into concrete IT processes, tools, and documentation.',
           'Served as a key leader in shaping SandboxAQ’s security and acceptable use policies, translating audit and regulatory requirements into clear, enforceable rules for device management, access, and day-to-day technology use.',
