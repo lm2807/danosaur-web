@@ -11,6 +11,9 @@
 //   CONTACT_HOOK_URL     the Apps Script web app's /exec URL
 //   CONTACT_HOOK_SECRET  shared with the script's SECRET
 //   CONTACT_FORM         fallback: {"id":"1FAIpQ…","name":"entry.…","email":"entry.…","message":"entry.…"}
+// Binding: DB, the D1 database danosaur-contact, which keeps a backup copy of
+// every message (db/schema.sql). Messages that reached neither Google path:
+//   npx wrangler d1 execute danosaur-contact --remote --command "SELECT * FROM messages WHERE delivered IS NULL"
 
 const LIMITS = { name: 100, email: 200, message: 5000 };
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -48,14 +51,31 @@ export async function onRequestPost({ request, env, waitUntil }) {
     location: [cf.city, cf.region, cf.country].filter(Boolean).join(', '),
     device: device(request.headers.get('User-Agent') || ''),
   };
-  // Reply as soon as the visitor is verified; the Sheet and email (1–4 s at
-  // Google) finish in the background. If the script fails, the Google Form
-  // gets the message instead; if that fails too, it's in the Cloudflare logs.
+  // Save a backup copy in D1 first, so no message can be lost; then reply,
+  // and let the Sheet and email (1–4 s at Google) finish in the background.
+  // If the script fails the Google Form gets it; the row records which one did.
+  const id = await backup(env, f, extra);
   waitUntil((async () => {
-    if (await toSheet(env, f, extra) || await toForm(env, f)) return;
-    console.error('contact: not delivered', JSON.stringify({ name: f.name, email: f.email, message: f.message }));
+    const via = (await toSheet(env, f, extra)) ? 'sheet' : (await toForm(env, f)) ? 'form' : null;
+    if (id != null && via) await env.DB.prepare("UPDATE messages SET delivered = ?, delivered_at = strftime('%Y-%m-%dT%H:%M:%SZ', 'now') WHERE id = ?").bind(via, id).run().catch((e) => console.error('contact: backup update failed', e.message));
+    if (!via) console.error('contact: not delivered', id != null ? `(saved as D1 messages #${id})` : JSON.stringify({ name: f.name, email: f.email, message: f.message }));
   })());
+  if (id == null && !env.CONTACT_HOOK_URL && !env.CONTACT_FORM) return reply(502, 'The mail server is having a moment. Please try again later.');
   return reply(200);
+}
+
+// The D1 backup (binding DB, database danosaur-contact; schema in db/schema.sql).
+// Returns the row id, or null if there's no database or the write failed.
+async function backup(env, f, extra) {
+  if (!env.DB) return null;
+  try {
+    const r = await env.DB.prepare('INSERT INTO messages (name, email, message, location, device) VALUES (?, ?, ?, ?, ?)')
+      .bind(f.name, f.email, f.message, extra.location, extra.device).run();
+    return r.meta.last_row_id;
+  } catch (e) {
+    console.error('contact: backup failed', e.message);
+    return null;
+  }
 }
 
 // Apps Script answers 200 even on errors (after a redirect), so check its JSON.
