@@ -2,6 +2,9 @@
 (() => {
   const { h, register, open, dialog } = DanOS;
   const C = Content;
+  // Years in IT count from here (before the résumé's earliest listed job).
+  const IT_SINCE = 2006;
+  const yearsInIT = () => new Date().getFullYear() - IT_SINCE;
   const photoSrc = (p) => `assets/photos/${p.file}`;
   const thumbSrc = (p) => `assets/photos/thumbs/${p.file}`;
   // Full view: 1280px for phones and smaller windows, 2048px for big Retina screens.
@@ -24,7 +27,7 @@
         cv.hidden = toReal;
         enhance.textContent = toReal ? 'Pixelate' : 'Enhance';
       });
-      const years = new Date().getFullYear() - 2010;
+      const years = yearsInIT();
       const specs = [
         ['Model', 'Dan Berman'],
         ['Role', 'Head of IT, SandboxAQ'],
@@ -638,7 +641,7 @@
         },
         whoami() { print('guest. But the person behind this machine is Dan Berman: IT leader, musician, photographer, space nerd, dad.'); },
         neofetch() {
-          const years = new Date().getFullYear() - 2010;
+          const years = yearsInIT();
           const art = [
             '               __   ',
             '              / _)  ',
@@ -664,7 +667,7 @@
         clear() { out.replaceChildren(); },
         history() { hist.forEach((c, k) => print(`  ${String(k + 1).padStart(3)}  ${c}`)); },
         date() { print(new Date().toString()); },
-        uptime() { print(`up ${new Date().getFullYear() - 2010} years in IT, load average: coffee, coffee, coffee`); },
+        uptime() { print(`up ${yearsInIT()} years in IT, load average: coffee, coffee, coffee`); },
         echo(args) { print(args.join(' ')); },
         sudo(args) {
           if (args.join(' ').includes('make me a sandwich')) return print('Okay. 🥪');
