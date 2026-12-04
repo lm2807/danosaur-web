@@ -91,7 +91,7 @@ function buildEmail(m) {
   const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
   const K = '#1a1c2c', W = '#f4f4f4', G = '#566c86', g = '#94b0c2', B = '#3b5dc9';
   const PX = "'Silkscreen','Courier New',monospace";
-  const UI = "'Tiny5',-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif";
+  const UI = "'Bitcount Prop Single',-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif";
   const first = m.name.split(/\s+/)[0] || 'them';
   const reSubject = 'Re: Your message on danosaur.com';
 
@@ -108,7 +108,7 @@ function buildEmail(m) {
   const html = `<!doctype html>
 <html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="color-scheme" content="light only"><meta name="supported-color-schemes" content="light">
-<link href="https://fonts.googleapis.com/css2?family=Tiny5&family=Silkscreen&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Bitcount+Prop+Single:wght@400;600&family=Silkscreen&display=swap" rel="stylesheet">
 </head>
 <body style="margin:0;padding:0;background:${K}">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:${K}">
