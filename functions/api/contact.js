@@ -12,7 +12,7 @@
 //   CONTACT_HOOK_SECRET  shared with the script's SECRET
 //   CONTACT_FORM         fallback: {"id":"1FAIpQ…","name":"entry.…","email":"entry.…","message":"entry.…"}
 
-const LIMITS = { name: 100, email: 200, subject: 150, message: 5000 };
+const LIMITS = { name: 100, email: 200, message: 5000 };
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 const reply = (status, error) => Response.json(error ? { ok: false, error } : { ok: true }, { status });
@@ -74,10 +74,9 @@ async function toSheet(env, f, extra) {
 async function toForm(env, f) {
   if (!env.CONTACT_FORM) return false;
   const form = JSON.parse(env.CONTACT_FORM);
-  const message = f.subject ? `Subject: ${f.subject}\n\n${f.message}` : f.message;
   const res = await fetch(`https://docs.google.com/forms/d/e/${form.id}/formResponse`, {
     method: 'POST',
-    body: new URLSearchParams({ [form.name]: f.name, [form.email]: f.email, [form.message]: message }),
+    body: new URLSearchParams({ [form.name]: f.name, [form.email]: f.email, [form.message]: f.message }),
   }).catch(() => null);
   return !!res?.ok;
 }

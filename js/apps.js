@@ -465,7 +465,6 @@
         field('To:', { value: 'Dan Berman', readonly: true, tabindex: -1 }),
         field('Name:', { name: 'name', placeholder: 'Your name', autocomplete: 'name', required: true, maxlength: 100 }),
         field('From:', { name: 'email', type: 'email', placeholder: 'you@example.com', autocomplete: 'email', required: true, maxlength: 200 }),
-        field('Subject:', { name: 'subject', placeholder: 'Hi Dan!', maxlength: 150 }),
         h('textarea', { name: 'message', rows: 7, placeholder: 'Say hello, ask a question, or tell me your best dad joke.', required: true, maxlength: 5000 }),
         // Honeypot: hidden from people, irresistible to bots.
         h('input', { name: 'website', class: 'hp', tabindex: -1, autocomplete: 'off', 'aria-hidden': 'true' }),

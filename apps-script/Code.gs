@@ -1,3 +1,5 @@
+/** @OnlyCurrentDoc */ // limits Sheets access to this one spreadsheet
+
 // DanOSaur Mail hook: a Google Apps Script web app, bound to Dan's "DanOSaur
 // Mail" Google Sheet. The site's /api/contact Pages Function posts each
 // message here (after its Turnstile check); this logs it as a row in the
@@ -12,7 +14,7 @@ const SECRET = 'PASTE-THE-SHARED-SECRET-HERE';
 const TO = 'lm2807@gmail.com';
 const SITE = 'https://www.danosaur.com';
 const SHEET = 'Messages';
-const COLUMNS = ['Received', 'Name', 'Email', 'Subject', 'Message', 'Location', 'Device'];
+const COLUMNS = ['Received', 'Name', 'Email', 'Message', 'Location', 'Device'];
 
 function doPost(e) {
   let m;
@@ -20,7 +22,7 @@ function doPost(e) {
   if (!SECRET || SECRET.startsWith('PASTE') || m.secret !== SECRET) return json_({ ok: false, error: 'forbidden' });
   const str = (v, max) => String(v == null ? '' : v).slice(0, max);
   m = {
-    name: str(m.name, 100), email: str(m.email, 200), subject: str(m.subject, 150), message: str(m.message, 5000),
+    name: str(m.name, 100), email: str(m.email, 200), message: str(m.message, 5000),
     location: str(m.location, 120), device: str(m.device, 80),
   };
 
@@ -33,7 +35,10 @@ function doPost(e) {
     const sheet = sheet_(ss);
     // A leading = + - @ would make Sheets treat the text as a formula.
     const cell = (v) => (/^[=+\-@\t\r]/.test(v) ? "'" + v : v);
-    sheet.appendRow([when, cell(m.name), cell(m.email), cell(m.subject), cell(m.message), cell(m.location), cell(m.device)]);
+    // Fill columns by their header, so columns can be reordered or deleted in the Sheet.
+    const values = { Received: when, Name: cell(m.name), Email: cell(m.email), Message: cell(m.message), Location: cell(m.location), Device: cell(m.device) };
+    const headers = sheet.getRange(1, 1, 1, sheet.getLastColumn()).getValues()[0];
+    sheet.appendRow(headers.map((h) => (h in values ? values[h] : '')));
     row = sheet.getLastRow();
   } finally {
     lock.releaseLock();
@@ -52,7 +57,7 @@ function doPost(e) {
 // Run once from the editor (▶ Run) to check the email looks right.
 function sendTestEmail() {
   const mail = buildEmail({
-    name: 'Test Dino', email: TO, subject: 'Testing the DanOSaur mail hook',
+    name: 'Test Dino', email: TO,
     message: 'Hi Dan!\n\nThis is a test from the Apps Script editor.\n\nRawr,\nTest Dino',
     location: 'Portland, Oregon, US', device: 'Chrome on macOS', when: 'Just now', number: 0, logUrl: SITE,
   });
@@ -87,8 +92,7 @@ function buildEmail(m) {
   const PX = "'Silkscreen','Courier New',monospace";
   const UI = "'Pixelify Sans',-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif";
   const first = m.name.split(/\s+/)[0] || 'them';
-  const topic = m.subject || m.message.replace(/\s+/g, ' ').slice(0, 60) + (m.message.length > 60 ? '…' : '');
-  const reSubject = 'Re: ' + (m.subject || 'your message on danosaur.com');
+  const reSubject = 'Re: Your message on danosaur.com';
 
   const row = (label, value) => value ? `
         <tr>
@@ -115,7 +119,6 @@ function buildEmail(m) {
       <tr><td style="background:${W};border:2px solid ${K};border-top:0;padding:18px 22px 22px">
         <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
           ${row('From', `<b>${esc(m.name)}</b> &lt;<a href="mailto:${esc(m.email)}" style="color:${B}">${esc(m.email)}</a>&gt;`)}
-          ${row('Subject', esc(m.subject))}
           ${row('When', esc(m.when))}
           ${row('Where', esc(m.location))}
           ${row('Device', esc(m.device))}
@@ -137,7 +140,6 @@ function buildEmail(m) {
 
   const text = [
     `New message from ${m.name} <${m.email}>`,
-    m.subject ? `Subject: ${m.subject}` : null,
     `When: ${m.when}`,
     m.location ? `Where: ${m.location}` : null,
     m.device ? `Device: ${m.device}` : null,
@@ -145,5 +147,5 @@ function buildEmail(m) {
     `Log: ${m.logUrl}`,
   ].filter((l) => l != null).join('\n');
 
-  return { subject: `✉ ${m.name}: ${topic}`, html, text };
+  return { subject: `New DanOSaur Mail from ${m.name}`, html, text };
 }
