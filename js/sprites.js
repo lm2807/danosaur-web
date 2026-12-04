@@ -94,7 +94,7 @@ window.Sprites = (() => {
     '...............kkkkkkkkkkkkkkkkkk...............',
     '..................kkkkkkkkkkkk..................',
   ];
-  const FLAT = new Set(['logo', 'logoM', 'co_sandboxaq', 'mag']);
+  const FLAT = new Set(['logo', 'logoM', 'co_sandboxaq']);
 
   // Social icons (menu bar, About, business card). Drawn flat.
   D.soc_linkedin = [
@@ -152,20 +152,6 @@ window.Sprites = (() => {
     '.wkwggggwwwwwww.',
     '.wwwwwwwwwwwwww.',
     '................',
-  ];
-
-  // Magnifying glass: the "Enhance" badge on the login portrait. Outlined by hand.
-  D.mag = [
-    '..kkkk....',
-    '.kccwwk...',
-    'kccwwwwk..',
-    'kcwwwwwk..',
-    'kwwwwwwk..',
-    'kwwwwwwk..',
-    '.kwwwwkk..',
-    '..kkkk.kk.',
-    '........kk',
-    '.........k',
   ];
 
   // Weather icons (menu bar + Weather app). Outlines are drawn in, so they render flat.

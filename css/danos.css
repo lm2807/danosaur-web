@@ -250,18 +250,11 @@ a { color: var(--B); }
   position: relative; width: min(380px, calc(100% - 32px)); padding: 28px 24px 18px; text-align: center;
   background: var(--w); color: var(--k); border: 2px solid var(--k); box-shadow: 6px 6px 0 rgba(0, 0, 0, 0.5);
 }
-/* The portrait is its own Enhance button, with a magnifier badge on its edge. */
+/* The portrait is its own Enhance button (click to see the real photo). */
 .login-face { position: relative; display: block; width: 120px; height: 120px; margin: 0 auto 10px; padding: 0; border: 0; border-radius: 50%; background: none; cursor: zoom-in; }
 .login-face.real { cursor: zoom-out; }
 .login-face:focus-visible { outline: 2px dashed var(--B); outline-offset: 4px; }
 .login-portrait { width: 120px; height: 120px; display: block; }
-.login-face .mag {
-  position: absolute; right: -2px; bottom: 4px; width: 32px; height: 32px; border-radius: 50%;
-  display: grid; place-items: center; background: var(--y); border: 2px solid var(--k); box-shadow: 2px 2px 0 var(--k);
-}
-.login-face .mag img { width: 20px; height: 20px; display: block; }
-.login-face:hover .mag { background: var(--w); }
-.login-face.real .mag { background: var(--w); }
 .login h1 { font-family: var(--font-px); font-size: 22px; margin: 0; }
 .login p { margin: 6px 0 16px; }
 .login-status { list-style: none; padding: 0; margin: 14px 0 0; font-family: var(--font-term); font-size: 19px; color: var(--t); min-height: 0; }

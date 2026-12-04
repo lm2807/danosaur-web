@@ -451,14 +451,13 @@ window.DanOS = (() => {
     };
   }
 
-  // The login portrait is its own Enhance button: a magnifier badge on its
-  // edge, and a click sharpens the pixel portrait in a few steps (CSI-style)
+  // The login portrait is its own Enhance button: a click sharpens the pixel portrait in a few steps (CSI-style)
   // before swapping in the real photo. Another click pixelates it again.
   function enhanceable(cv) {
     const SRC = 'assets/misc/portrait-288.png';
     const real = h('img', { class: 'login-portrait real', src: SRC, alt: '', hidden: true });
     const btn = h('button', { class: 'login-face', type: 'button', 'aria-label': 'Enhance Dan’s photo', 'aria-pressed': 'false', title: 'Enhance' },
-      cv, real, h('span', { class: 'mag', 'aria-hidden': 'true' }, Sprites.img('mag', 2, '')));
+      cv, real);
     const img = new Image();
     img.src = SRC;
     let busy = false;
