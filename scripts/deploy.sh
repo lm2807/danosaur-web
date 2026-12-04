@@ -11,7 +11,7 @@ out=$(mktemp -d)
 trap 'rm -rf "$out"' EXIT
 git archive HEAD | tar -x -C "$out"
 # functions/ is compiled from the repo (wrangler reads ./functions), not served.
-rm -rf "$out/scripts" "$out/functions" "$out/README.md" "$out/.gitignore"
+rm -rf "$out/scripts" "$out/functions" "$out/apps-script" "$out/.github" "$out/README.md" "$out/.gitignore"
 branch=main; [ "${1:-}" = --preview ] && branch=preview
 npx -y wrangler@4 pages deploy "$out" --project-name danosaur --branch "$branch" \
   --commit-hash "$(git rev-parse HEAD)" --commit-message "$(git log -1 --format=%s)"
