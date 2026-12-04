@@ -1106,7 +1106,7 @@ window.DanOS = (() => {
     // with a setback, a small cap and a needle.
     const occX = Math.round(cityX + 0.9 * U), occW = Math.round(0.58 * U);
     const occH = Math.max(4, Math.round(0.09 * U));
-    const occTop = cityBase - 6 - occH;
+    const occTop = cityBase - 5 - occH;
     for (let xx = 0; xx < occW; xx++) {
       // slight curve to the roofline: the hall bulges toward the viewer
       const sag = Math.round(1.5 * Math.cos((Math.PI * (xx - occW / 2)) / occW));
