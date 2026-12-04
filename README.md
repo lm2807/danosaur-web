@@ -33,6 +33,8 @@ Useful URLs:
 | `functions/api/contact.js` | Pages Function behind the Mail app: checks Cloudflare Turnstile, then hands the message to the Apps Script below (falling back to Dan's Google Form). Secrets: `TURNSTILE_SECRET`, `CONTACT_HOOK_URL`, `CONTACT_HOOK_SECRET`, `CONTACT_FORM`. For local testing put Turnstile's test secret and the others in a gitignored `.dev.vars` and run `npx wrangler pages dev .` |
 | `db/schema.sql` | D1 database `danosaur-contact` (binding `DB` on the Pages project): a backup copy of every contact message, saved before the site says "sent", with `delivered` = sheet / form / empty. Find undelivered ones with `npx wrangler d1 execute danosaur-contact --remote --command "SELECT * FROM messages WHERE delivered IS NULL"` |
 | `apps-script/Code.gs` | Google Apps Script web app bound to the "DanOSaur Mail" Sheet: logs each message as a row and emails Dan a DanOSaur-styled copy (Reply goes to the sender). Its `SECRET` matches `CONTACT_HOOK_SECRET`; the copy in the repo has a placeholder |
+| `fonts/` | Ark Pixel, the body font (by TakWolf, [SIL Open Font License](fonts/ark-pixel-OFL.txt)), trimmed to Latin and the site's symbols with `pyftsubset`. Titles use Silkscreen and the Terminal uses VT323, both from Google Fonts |
+| `_headers` | Cloudflare Pages headers: fonts may be loaded from other origins (the contact email) and cached for a year, so a new font version needs a new file name |
 | `assets/email/` | Header and title-bar images for that email (pixel fonts as images, since Gmail ignores web fonts) |
 | `_redirects` | Cloudflare Pages redirects: the old Google Sites paths (/work, /photo, /contact) open the matching app |
 | `.github/workflows/deploy.yml` | Deploys to Cloudflare Pages on every push to `main` (runs `scripts/deploy.sh`), so editing a file on GitHub.com is enough to update the site |
@@ -53,4 +55,4 @@ Spoilers: the moon on the wallpaper is tonight's real phase (preview others with
 
 ## License
 
-The code is [MIT](LICENSE). The writing, photos and artwork about Dan (including the mascot) aren't covered by it.
+The code is [MIT](LICENSE). The writing, photos and artwork about Dan (including the mascot) aren't covered by it. The Ark Pixel font in `fonts/` is © TakWolf under the [SIL Open Font License 1.1](fonts/ark-pixel-OFL.txt).

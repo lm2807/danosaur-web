@@ -1,9 +1,18 @@
 /* DanOSaur — pixel desktop. Palette: Sweetie-16. */
+
+/* Ark Pixel by TakWolf (SIL OFL 1.1, fonts/ark-pixel-OFL.txt), trimmed to Latin and the site's symbols.
+   It's drawn on a 12px grid, so it's pixel-exact at 18px on Retina screens (3 device px per font pixel). */
+@font-face {
+  font-family: 'Ark Pixel';
+  src: url('../fonts/ark-pixel-12px-v2026.11.10.woff2') format('woff2');
+  font-display: swap;
+}
+
 :root {
   --k: #1a1c2c; --p: #5d275d; --r: #b13e53; --o: #ef7d57; --y: #ffcd75; --l: #a7f070;
   --e: #38b764; --t: #257179; --n: #29366f; --B: #3b5dc9; --b: #41a6f6; --c: #73eff7;
   --w: #f4f4f4; --g: #94b0c2; --G: #566c86; --d: #333c57;
-  --font-ui: 'Bitcount Prop Single', ui-monospace, Menlo, monospace;
+  --font-ui: 'Ark Pixel', ui-monospace, Menlo, monospace;
   --font-px: 'Silkscreen', ui-monospace, Menlo, monospace;
   --font-term: 'VT323', ui-monospace, Menlo, monospace;
   --menubar-h: 30px;
@@ -15,11 +24,17 @@
 html, body {
   margin: 0; height: 100%; overflow: hidden;
   background: var(--k); color: var(--k);
-  font-family: var(--font-ui); font-size: 17px; line-height: 1.4;
+  font-family: var(--font-ui); font-size: 18px; line-height: 1.4;
   font-variant-ligatures: none; font-feature-settings: "liga" 0, "clig" 0;
 }
 button, input, textarea { font: inherit; color: inherit; }
 a { color: var(--B); }
+/* Ark Pixel has a single weight, and the browser's fake bold is barely visible on it.
+   Pixel-font bold instead: each letter drawn again one font pixel (1/12 em) to the right. */
+:is(b, strong, h3, .menu-app, .wx-place, .specs dt):not(.brand-os, .modal-text strong) {
+  font-weight: 400; text-shadow: calc(1em / 12) 0 currentColor; letter-spacing: calc(1em / 12);
+}
+.wx-tag { text-shadow: none; letter-spacing: normal; }
 .px, canvas.px { image-rendering: pixelated; image-rendering: crisp-edges; }
 .muted { color: var(--G); }
 .small { font-size: 14px; }
