@@ -1302,7 +1302,55 @@ window.DanOS = (() => {
     twinkle = twinkle.filter(([x, y]) => !terrain[y * W + x]);
 
     ctx.putImageData(im, 0, 0);
+    sky = { W, H, terrain, horizon };
     layoutWallFx();
+  }
+
+  // ---------- Shooting stars ----------
+  // Now and then (30–60 s apart, at random, so it never feels like a timer) a
+  // short, fast meteor streaks across the sky. It's drawn on its own canvas at
+  // wallpaper resolution, so it's made of the same chunky pixels, and it passes
+  // behind anything on the ground (the wallpaper's terrain mask).
+  // ?meteors on the URL fires one every few seconds, for testing.
+  let sky = null;
+  const METEOR = { trail: 'wwggGd', len: 9, speed: 190 }; // palette colors head to tail; pixels; pixels per second
+  function shootingStar(done) {
+    let cv = $('#meteors');
+    if (!cv) { cv = h('canvas', { id: 'meteors', 'aria-hidden': 'true' }); $('#wallpaper').after(cv); }
+    const { W, H, terrain, horizon } = sky;
+    cv.width = W; cv.height = H;
+    const g = cv.getContext('2d'), P = Sprites.PAL, { trail, len, speed } = METEOR;
+    const dir = Math.random() < 0.5 ? -1 : 1;
+    const slope = Math.random() < 0.5 ? 0.34 : 0.25; // shallow, so the pixel steps stay even
+    const dist = Math.round(W * (0.18 + Math.random() * 0.17));
+    const x0 = Math.round(dir > 0 ? W * (0.05 + Math.random() * 0.6) : W * (0.35 + Math.random() * 0.6));
+    const y0 = Math.round(horizon * (0.04 + Math.random() * 0.36));
+    // Meteors burn up in our own atmosphere: in front of the moon, behind the mountains.
+    const hidden = (x, y) => x < 0 || y < 0 || x >= W || y >= H || terrain[y * W + x];
+    let t0 = null;
+    const frame = (now) => {
+      t0 ??= now;
+      const s = ((now - t0) / 1000) * speed;            // head's distance along the path, in pixels
+      const fade = Math.max(0, (s / dist - 0.7) / 0.3); // it burns out over the last 30%
+      const shift = Math.floor(fade * trail.length);
+      g.clearRect(0, 0, W, H);
+      for (let k = 0; k <= len && s - k >= 0; k++) {
+        const ci = Math.floor((k / len) * trail.length) + shift;
+        if (ci >= trail.length) break;
+        const x = Math.round(x0 + dir * (s - k)), y = Math.round(y0 + slope * (s - k));
+        if (!hidden(x, y)) { g.fillStyle = P[trail[ci]]; g.fillRect(x, y, 1, 1); }
+      }
+      if (s < dist) requestAnimationFrame(frame);
+      else { g.clearRect(0, 0, W, H); done(); }
+    };
+    requestAnimationFrame(frame);
+  }
+  function startMeteors() {
+    if (reduced()) return;
+    const demo = /[?&]meteors\b/.test(location.search);
+    const later = () => setTimeout(fire, demo ? 1500 + Math.random() * 2500 : 30000 + Math.random() * 30000);
+    const fire = () => (document.hidden || !sky ? later() : shootingStar(later));
+    later();
   }
 
   let beaconOn = true;
@@ -1331,6 +1379,7 @@ window.DanOS = (() => {
     drawWallpaper();
     startTwinkle();
     startSignFx();
+    startMeteors();
     let t;
     addEventListener('resize', () => { clearTimeout(t); t = setTimeout(drawWallpaper, 150); });
 

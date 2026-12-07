@@ -45,6 +45,7 @@ a { color: var(--B); }
 /* ---------- Wallpaper ---------- */
 #wallpaper { position: fixed; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; }
 /* Clickable things in the wallpaper: the Moon and the White Stag */
+#meteors { position: fixed; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; pointer-events: none; }
 #wall-fx { position: fixed; inset: 0; pointer-events: none; }
 #wall-fx button { position: absolute; pointer-events: auto; background: none; border: 0; padding: 0; cursor: pointer; }
 .fx-moon { border-radius: 50%; aspect-ratio: 1; transform: translate(-50%, -50%); }
