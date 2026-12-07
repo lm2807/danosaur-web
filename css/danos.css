@@ -7,6 +7,18 @@
   src: url('../fonts/ark-pixel-12px-v2026.11.10.woff2') format('woff2');
   font-display: swap;
 }
+/* Silkscreen (titles) and VT323 (Terminal, Telescope), both SIL OFL 1.1 (fonts/*-OFL.txt),
+   self-hosted and trimmed the same way, so the site needs no font from Google. */
+@font-face {
+  font-family: 'Silkscreen';
+  src: url('../fonts/silkscreen-v1.001.woff2') format('woff2');
+  font-display: swap;
+}
+@font-face {
+  font-family: 'VT323';
+  src: url('../fonts/vt323-v2.000.woff2') format('woff2');
+  font-display: swap;
+}
 
 :root {
   --k: #1a1c2c; --p: #5d275d; --r: #b13e53; --o: #ef7d57; --y: #ffcd75; --l: #a7f070;

@@ -501,12 +501,20 @@ window.DanOS = (() => {
   // ---------- Boot / login / shutdown ----------
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
+  // Resolves when the pixel fonts are ready, or after `ms` either way, so the
+  // boot screen never flashes its text in a fallback font on a first visit.
+  const fontsReady = (ms) => Promise.race([
+    Promise.all(['28px Silkscreen', '20px VT323', '18px "Ark Pixel"'].map((f) => document.fonts.load(f))).catch(() => {}),
+    wait(ms),
+  ]);
+
   async function boot() {
     Object.keys(wins).forEach(close);
     const b = $('#boot');
     b.hidden = false;
     b.className = 'boot';
     b.innerHTML = '';
+    await fontsReady(1200);
     const bar = h('i');
     const msg = h('div', { class: 'boot-msg', 'aria-live': 'polite' }, 'Starting up…');
     b.append(

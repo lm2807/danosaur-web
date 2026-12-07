@@ -34,7 +34,7 @@ Useful URLs:
 | `functions/api/hit.js` | Pages Function that counts app opens: the first time each app opens in a visit, the site sends one beacon, and this adds 1 to that day's total in D1 (`app_opens`). No cookies or visitor data. `scripts/stats.sh [days]` prints the totals; overall visits are in Cloudflare Web Analytics (dashboard → Workers & Pages → danosaur → Metrics) |
 | `db/schema.sql` | D1 database `danosaur-contact` (binding `DB` on the Pages project): a backup copy of every contact message, saved before the site says "sent", with `delivered` = sheet / form / empty. Find undelivered ones with `npx wrangler d1 execute danosaur-contact --remote --command "SELECT * FROM messages WHERE delivered IS NULL"` |
 | `apps-script/Code.gs` | Google Apps Script web app bound to the "DanOSaur Mail" Sheet: logs each message as a row and emails Dan a DanOSaur-styled copy (Reply goes to the sender). Its `SECRET` matches `CONTACT_HOOK_SECRET`; the copy in the repo has a placeholder |
-| `fonts/` | Ark Pixel, the body font (by TakWolf, [SIL Open Font License](fonts/ark-pixel-OFL.txt)), trimmed to Latin and the site's symbols with `pyftsubset`. Titles use Silkscreen and the Terminal uses VT323, both from Google Fonts |
+| `fonts/` | Ark Pixel, the body font (by TakWolf, [SIL Open Font License](fonts/ark-pixel-OFL.txt)), trimmed to Latin and the site's symbols with `pyftsubset`. Titles use Silkscreen and the Terminal uses VT323 (both SIL OFL, trimmed and self-hosted the same way, so nothing loads from Google) |
 | `_headers` | Cloudflare Pages headers: fonts may be loaded from other origins (the contact email) and cached for a year, so a new font version needs a new file name |
 | `assets/email/` | Header and title-bar images for that email (pixel fonts as images, since Gmail ignores web fonts) |
 | `_redirects` | Cloudflare Pages redirects: the old Google Sites paths (/work, /photo, /contact) open the matching app |
@@ -56,4 +56,4 @@ Spoilers: the moon on the wallpaper is tonight's real phase (preview others with
 
 ## License
 
-The code is [MIT](LICENSE). The writing, photos and artwork about Dan (including the mascot) aren't covered by it. The Ark Pixel font in `fonts/` is © TakWolf under the [SIL Open Font License 1.1](fonts/ark-pixel-OFL.txt).
+The code is [MIT](LICENSE). The writing, photos and artwork about Dan (including the mascot) aren't covered by it. The fonts in `fonts/` are under the SIL Open Font License 1.1: Ark Pixel © TakWolf ([license](fonts/ark-pixel-OFL.txt)), Silkscreen © The Silkscreen Project Authors ([license](fonts/silkscreen-OFL.txt)), VT323 © The VT323 Project Authors ([license](fonts/vt323-OFL.txt)).
