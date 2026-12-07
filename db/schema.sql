@@ -13,3 +13,15 @@ CREATE TABLE IF NOT EXISTS messages (
   delivered TEXT,
   delivered_at TEXT
 );
+
+-- App opens (functions/api/hit.js): how many visits opened each app, per day.
+-- via = 'click' (opened on the site) | 'link' (arrived on a link like /#resume or /work);
+-- mobile = 1 for phone-sized screens. Daily totals only, nothing about visitors.
+CREATE TABLE IF NOT EXISTS app_opens (
+  day TEXT NOT NULL,
+  app TEXT NOT NULL,
+  via TEXT NOT NULL,
+  mobile INTEGER NOT NULL,
+  opens INTEGER NOT NULL DEFAULT 0,
+  PRIMARY KEY (day, app, via, mobile)
+);

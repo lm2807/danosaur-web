@@ -94,6 +94,19 @@ window.DanOS = (() => {
     document.fonts?.ready.then(fit);
   }
 
+  // App-open counts: the first time each app opens in a visit, one tiny beacon to
+  // /api/hit (functions/api/hit.js), which adds 1 to that day's count in D1.
+  // No cookies and nothing about the visitor; windows that open by themselves don't count.
+  let openedBy = 'click';
+  function countOpen(id) {
+    if (openedBy === 'auto' || !/danosaur\.(com|pages\.dev)$/.test(location.hostname)) return;
+    const seen = (session.get('danos.opened') || '').split(',');
+    if (seen.includes(id)) return;
+    session.set('danos.opened', [...seen, id].filter(Boolean).join(','));
+    const body = JSON.stringify({ app: id, via: openedBy, mobile: isMobile() });
+    try { navigator.sendBeacon('/api/hit', new Blob([body], { type: 'application/json' })); } catch { /* not worth an error */ }
+  }
+
   function open(id, args) {
     const def = apps[id];
     if (!def) return null;
@@ -102,6 +115,7 @@ window.DanOS = (() => {
       def.onReopen?.(wins[id], args);
       return wins[id];
     }
+    countOpen(id);
     const el = h('section', {
       class: 'win ' + (def.winClass || ''), role: 'dialog', 'aria-label': def.title,
       'data-app': id, style: `--accent:${def.accent || 'var(--k)'}`,
@@ -561,7 +575,9 @@ window.DanOS = (() => {
   }
 
   function openDefaults() {
+    openedBy = 'auto';
     open('readme');
+    openedBy = 'click';
   }
 
   // ---------- Wallpaper: pixel Oregon night ----------
@@ -1394,7 +1410,9 @@ window.DanOS = (() => {
     const hashApp = ({ dinorun: 'blaster' })[location.hash.slice(1)] || location.hash.slice(1); // old link
     if (apps[hashApp]) {
       $('#boot').hidden = true;
+      openedBy = 'link'; // a shared link like danosaur.com/#resume (or /work)
       open(hashApp);
+      openedBy = 'click';
     } else if (params.get('boot') === '0' || session.get('danos.booted')) {
       $('#boot').hidden = true;
       openDefaults();
