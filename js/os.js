@@ -1203,9 +1203,11 @@ window.DanOS = (() => {
       const towH = Math.max(7, Math.round(U * 0.21)); // lattice tower
       const tw = Math.max(2, Math.round(U * 0.04)); // tower half-width
       const needle = Math.max(3, Math.round(U * 0.1));
-      // Pyramid: glowing edges, west face catching light, lattice texture
+      // Pyramid: glowing edges, west face catching light, lattice texture. Its top is
+      // as wide as the tower's base, so the tower sits flush with no sky showing between.
+      const pyrW = Math.max(tw + 2, Math.round(pyrH * 1.15));
       for (let yy = 0; yy < pyrH; yy++) {
-        const hw = Math.round(((yy + 1) / pyrH) * pyrH * 1.15);
+        const hw = Math.round(tw + ((yy + 1) / pyrH) * (pyrW - tw));
         for (let k = -hw; k <= hw; k++) {
           let c;
           if (Math.abs(k) === hw || yy === 0) c = k < 0 ? P.e : P.t; // west edges catch the last light
