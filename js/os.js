@@ -1186,7 +1186,7 @@ window.DanOS = (() => {
     // setback, a small cap and a needle.
     const occX = Math.round(cityX + 0.9 * U), occW = Math.round(0.58 * U);
     const occH = Math.max(7, Math.round(0.15 * U));
-    const occTop = cityBase - 5 - occH;
+    const occTop = cityBase - 1 - occH; // sunk into the trees so the base reads as grounded
     const CORNICE = hex('#ddd6c8'), BEIGE_LT = hex('#c8b190'), BEIGE = hex('#a8916f'); // dusk-lit stone (not in the palette)
     const LIT = hex('#cf9a52'), LIT_TOP = hex('#a8683c'); // lamplight, a few steps darker than the palette's yellow
     const inset = Math.max(2, Math.round(occW * 0.07)); // the upper tier is set back from the drum's edge
