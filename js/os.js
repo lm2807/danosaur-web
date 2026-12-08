@@ -1178,26 +1178,39 @@ window.DanOS = (() => {
       if (b.top === 'stag') stagAt = [cx, top];
     }
 
-    // Oregon Convention Center (east bank): a long low hall with pale walls
-    // and two rows of windows; the front trees cover its base. Each of its two
-    // spires is a wide green-glass pyramid on the roof, a narrow lattice tower
-    // with a setback, a small cap and a needle.
+    // Oregon Convention Center (east bank), in two tiers like the real drum: a thin
+    // beige upper tier right under the spires, set back from the edges, and a wider
+    // lower tier with a pale roof ledge, a stone band, and tall lit windows between
+    // stone piers, running down behind the front trees. Each of the two spires is a
+    // wide green-glass pyramid on the upper tier, a narrow lattice tower with a
+    // setback, a small cap and a needle.
     const occX = Math.round(cityX + 0.9 * U), occW = Math.round(0.58 * U);
-    const occH = Math.max(4, Math.round(0.09 * U));
+    const occH = Math.max(7, Math.round(0.15 * U));
     const occTop = cityBase - 5 - occH;
+    const CORNICE = hex('#ddd6c8'), BEIGE_LT = hex('#c8b190'), BEIGE = hex('#a8916f'); // dusk-lit stone (not in the palette)
+    const LIT = hex('#cf9a52'), LIT_TOP = hex('#a8683c'); // lamplight, a few steps darker than the palette's yellow
+    const inset = Math.max(2, Math.round(occW * 0.07)); // the upper tier is set back from the drum's edge
+    const upper = 3; // rows in the upper tier (roof edge + beige band)
     for (let xx = 0; xx < occW; xx++) {
       // slight curve to the roofline: the hall bulges toward the viewer
       const sag = Math.round(1.5 * Math.cos((Math.PI * (xx - occW / 2)) / occW));
+      const inUpper = xx >= inset && xx < occW - inset;
       for (let y = occTop - sag; y < cityBase + 4; y++) {
         const yy = y - (occTop - sag);
-        let c = P.G; // pale walls in dusk shadow
-        if (yy === 0) c = P.g; // roof edge
-        else if ((yy === 3 || yy === 5) && xx % 3 === 1) c = hash(occX + xx, y) < 0.7 ? P.y : P.n; // windows, mostly lit
+        let c;
+        if (yy < upper) {
+          if (!inUpper) continue;                    // the hills show beside the setback
+          c = yy === 0 ? CORNICE : BEIGE_LT;
+        } else {
+          const ly = yy - upper;                     // row within the lower tier
+          if (ly === 0) c = CORNICE;                 // the outer roof's pale edge
+          else if (ly === 1 || (xx - 1) % 4 === 0) c = BEIGE; // stone band over the windows, and the piers
+          else c = ly === 2 ? LIT_TOP : LIT;         // 3-px windows, lit from inside
+        }
         ground(occX + xx, y, c);
       }
     }
     for (const f of [0.2, 0.78]) {
-      const sx = occX + Math.round(occW * f);
       const roofY = occTop - 1;
       const pyrH = Math.max(4, Math.round(U * 0.09)); // wide pyramid
       const towH = Math.max(7, Math.round(U * 0.21)); // lattice tower
@@ -1206,6 +1219,8 @@ window.DanOS = (() => {
       // Pyramid: glowing edges, west face catching light, lattice texture. Its top is
       // as wide as the tower's base, so the tower sits flush with no sky showing between.
       const pyrW = Math.max(tw + 2, Math.round(pyrH * 1.15));
+      // Keep each pyramid's base on the upper tier, never hanging past its ends.
+      const sx = Math.min(occX + occW - inset - 1 - pyrW, Math.max(occX + inset + pyrW, occX + Math.round(occW * f)));
       for (let yy = 0; yy < pyrH; yy++) {
         const hw = Math.round(tw + ((yy + 1) / pyrH) * (pyrW - tw));
         for (let k = -hw; k <= hw; k++) {
