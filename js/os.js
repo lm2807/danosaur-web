@@ -1244,7 +1244,8 @@ window.DanOS = (() => {
       // Small pyramid cap and needle
       const capY = towBase - towH;
       for (let i = 0; i < tw; i++) for (let k = -(tw - 1 - i); k <= tw - 1 - i; k++) ground(sx + k, capY - i, P.e);
-      for (let i = 0; i < needle; i++) ground(sx, capY - tw - i, P.G);
+      // Light steel, so the needle still shows where it crosses the mountain's grey slope.
+      for (let i = 0; i < needle; i++) ground(sx, capY - tw - i, P.g);
     }
 
     // The White Stag sign, PDX edition: an Oregon-shaped board lined with
