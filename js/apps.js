@@ -541,7 +541,7 @@
     render(body, w) {
       body.classList.add('term');
       const out = h('div', { class: 'term-out', role: 'log', 'aria-live': 'polite' });
-      const input = h('input', { class: 'term-in', 'aria-label': 'Terminal input', autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false' });
+      const input = h('input', { class: 'term-in', 'data-autofocus': '', 'aria-label': 'Terminal input', autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false' });
       const promptEl = h('span', { class: 'term-prompt' });
       body.append(out, h('div', { class: 'term-line' }, promptEl, input));
       body.addEventListener('click', () => { if (!getSelection().toString()) input.focus(); });
@@ -757,7 +757,6 @@
       setPrompt();
       print('Last login: just now on ttys000');
       print('Welcome to DanOSaur. Type `help` to get started.', 'green');
-      setTimeout(() => input.focus(), 50);
     },
   });
 

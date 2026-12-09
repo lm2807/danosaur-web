@@ -113,6 +113,7 @@ window.DanOS = (() => {
     if (wins[id]) {
       focus(id);
       def.onReopen?.(wins[id], args);
+      autofocus(wins[id]);
       return wins[id];
     }
     countOpen(id);
@@ -139,9 +140,16 @@ window.DanOS = (() => {
     def.render(body, w, args);
     if (def.fit) fitHeight(w);
     focus(id);
-    zoomRects(id, el);
+    // Focus waits for the window to finish zooming open: a hidden input can't take focus.
+    setTimeout(() => autofocus(w), zoomRects(id, el));
     setRunning(id, true);
     return w;
+  }
+
+  // Put the cursor in the window's [data-autofocus] field (the Terminal's prompt), so
+  // people can type straight away, unless another window came to the front meanwhile.
+  function autofocus(w) {
+    if (wins[w.id] === w && activeId === w.id) w.el.querySelector('[data-autofocus]')?.focus({ preventScroll: true });
   }
 
   function close(id) {
@@ -231,10 +239,11 @@ window.DanOS = (() => {
   }
 
   // Classic "zoom rects" animation from the launching icon to the window.
+  // Animates the window zooming out of its icon; returns how long the window stays hidden (ms).
   function zoomRects(id, el) {
-    if (reduced()) return;
+    if (reduced()) return 0;
     const icon = document.querySelector(`[data-launch="${id}"] img`);
-    if (!icon || !icon.offsetParent) return;
+    if (!icon || !icon.offsetParent) return 0;
     const a = icon.getBoundingClientRect();
     const b = el.getBoundingClientRect();
     const steps = 6, dt = 24;
@@ -252,6 +261,7 @@ window.DanOS = (() => {
       }, i * dt);
     }
     setTimeout(() => { el.style.visibility = ''; }, steps * dt + dt);
+    return steps * dt + dt;
   }
 
   function setRunning(id, on) {
