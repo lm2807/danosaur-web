@@ -40,7 +40,7 @@ Useful URLs:
 | `_redirects` | Cloudflare Pages redirects: the old Google Sites paths (/work, /photo, /contact) open the matching app |
 | `.github/workflows/deploy.yml` | Deploys to Cloudflare Pages on every push to `main` (runs `scripts/deploy.sh`), so editing a file on GitHub.com is enough to update the site |
 | `scripts/deploy.sh` | Deploys the committed files (HEAD) to Cloudflare Pages, project `danosaur` on the lm2807 account. `--preview` deploys a preview branch |
-| `assets/` | Photos (`photos/`: 2048px full size, `md/` 1280px, `thumbs/` 480px, metadata stripped), portrait, and the contact email's images |
+| `assets/` | Photos (`photos/`: 2048px full size, `md/` 1280px, `thumbs/` 480px, metadata stripped), portrait, the contact email's images, and `og.png` (the 1200×627 link-preview image: a screenshot of the empty desktop) |
 
 ## Easter eggs
 
