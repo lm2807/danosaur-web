@@ -590,6 +590,23 @@ window.Sprites = (() => {
     '................',
   ];
 
+  // Activity Monitor (Dan-only analytics): a monitor with a bar chart.
+  D.activity = [
+    '................',
+    '.GGGGGGGGGGGGGG.',
+    '.GkkkkkkkkkkkkG.',
+    '.GkkkkkllkkkkkG.',
+    '.GkkkkkllkkkkkG.',
+    '.GkkkkkllkkllkG.',
+    '.GkllkkllkkllkG.',
+    '.GkllkkllkkllkG.',
+    '.GkllkkllkkllkG.',
+    '.GGGGGGGGGGGGGG.',
+    '......GGGG......',
+    '....gggggggg....',
+    '................',
+  ];
+
   D.mail = [
     '................',
     '................',

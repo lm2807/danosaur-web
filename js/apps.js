@@ -677,12 +677,35 @@
         man(args) { if (args[0] === 'dan') { print('DAN(1)'); print('NAME:  dan - IT leader, musician, photographer, space nerd'); print('BUGS:  Tells dad jokes. Will not be fixed.'); } else print(`No manual entry for ${args[0] || 'nothing'}`); },
         ping(args) { const host = args[0] || 'dan'; print(`PING ${host}: 64 bytes, time=1 dad joke`); },
         coffee() { print('☕ Brewing… Error 418: I’m a teapot.'); },
+        top() {
+          if (!DanOS.dan) {
+            print('  PID  COMMAND         %CPU  STATE');
+            [['1', 'dadjokes', '99.9', 'running'], ['42', 'coffee', '87.3', 'brewing'], ['88', 'telescope', '12.0', 'waiting for clear skies'],
+              ['404', 'motivation', '0.0', 'not found'], ['418', 'teapot', '0.0', 'short and stout']]
+              .forEach(([pid, c, cpu, st]) => print(`  ${pid.padStart(3)}  ${c.padEnd(14)}  ${cpu.padStart(4)}  ${st}`));
+            return;
+          }
+          // Dan mode: the real numbers (js/activity.js has the full picture).
+          print('Fetching the last 7 days…', 'dim');
+          fetch('/admin/stats?days=7', { redirect: 'manual', cache: 'no-store' })
+            .then((r) => (r.ok ? r.json() : Promise.reject(new Error('session expired'))))
+            .then((d) => {
+              const apps = Array.isArray(d.apps) ? d.apps : [];
+              const opens = apps.reduce((n, a) => n + a.opens, 0);
+              print(`Visits: ${d.visits.error ? '?' : d.visits.total}   App opens: ${opens}   Messages: ${d.messages.inRange ?? '?'}`, 'green');
+              print('  PID  APP              OPENS  %PHONE');
+              apps.forEach((a, k) => print(`  ${String(k + 1).padStart(3)}  ${(DanOS.apps[a.app]?.title || a.app).padEnd(15)}  ${String(a.opens).padStart(5)}  ${String(Math.round((a.phone / a.opens) * 100)).padStart(5)}%`));
+              printLink('  Open Activity Monitor', () => open('activity'));
+              out.scrollTop = out.scrollHeight;
+            })
+            .catch((e) => print(`top: ${e.message}. Restart and log in as Dan again.`, 'err'));
+        },
         play() { open('blaster'); print('Launching Ticket Blaster…'); },
         dino() { cmds.play(); },
         hire() { open('mail'); print('Excellent idea. Opening Mail…'); },
         exit() { DanOS.close('terminal'); },
         extinct() { print('Initiating extinction-level event… ☄️', 'err'); setTimeout(() => window.Extinction?.start(), 600); },
-        apps() { Object.values(DanOS.apps).forEach((a) => printLink(`  ${a.title}`, () => open(a.id))); },
+        apps() { Object.values(DanOS.apps).filter((a) => !a.secret || DanOS.dan).forEach((a) => printLink(`  ${a.title}`, () => open(a.id))); },
       };
 
       const run = (line) => {
@@ -876,7 +899,7 @@
     w: 520, h: 360, fx: 0.5, fy: 0.4,
     render(body) {
       body.classList.add('pad');
-      body.append(h('div', { class: 'files big' }, DanOS.order.filter((id) => id !== 'finder').map((id) => {
+      body.append(h('div', { class: 'files big' }, DanOS.order.filter((id) => id !== 'finder' && (!DanOS.apps[id].secret || DanOS.dan)).map((id) => {
         const a = DanOS.apps[id];
         return h('button', { class: 'file', onclick: () => open(id) }, Sprites.img(a.icon, 3, ''), h('span', {}, a.title));
       })));

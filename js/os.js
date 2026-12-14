@@ -43,6 +43,34 @@ window.DanOS = (() => {
   let activeId = null;
   const state = { sound: store.get('danos.sound') !== 'off' };
 
+  // ---------- Dan mode ----------
+  // "Log in as Dan" on the login screen (hold ⌘⇧, or long-press the name on a phone) goes
+  // through Cloudflare Access (functions/admin/). Then secret apps like Activity Monitor
+  // show up, and Dan's own clicks stop counting as app opens. It lasts for the visit
+  // (sessionStorage), so a new visit starts as Guest, handy for showing the site to someone.
+  let dan = false;
+  async function checkDan() {
+    try {
+      // Without a login, Access answers with a redirect to its login page: not Dan.
+      const res = await fetch('/admin/whoami', { redirect: 'manual', cache: 'no-store' });
+      return res.ok;
+    } catch { return false; }
+  }
+  function setDan(on) {
+    dan = on;
+    session.set('danos.as', on ? 'dan' : 'guest');
+    document.body.classList.toggle('dan', on);
+    for (const def of Object.values(apps)) if (def.secret) def.desktop = on ? def.secretDesktop : 0;
+    if (!on) Object.keys(wins).filter((id) => apps[id].secret).forEach(close);
+    buildDesktop();
+    const out = $('#menu-dan-logout');
+    if (out) out.hidden = !on;
+  }
+  function logOutDan() {
+    setDan(false);
+    location.href = '/cdn-cgi/access/logout'; // ends the Cloudflare Access session too
+  }
+
   const mq = matchMedia('(max-width: 720px)');
   const isMobile = () => mq.matches;
   const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -99,7 +127,7 @@ window.DanOS = (() => {
   // No cookies and nothing about the visitor; windows that open by themselves don't count.
   let openedBy = 'click';
   function countOpen(id) {
-    if (openedBy === 'auto' || !/danosaur\.(com|pages\.dev)$/.test(location.hostname)) return;
+    if (dan || openedBy === 'auto' || !/danosaur\.(com|pages\.dev)$/.test(location.hostname)) return;
     const seen = (session.get('danos.opened') || '').split(',');
     if (seen.includes(id)) return;
     session.set('danos.opened', [...seen, id].filter(Boolean).join(','));
@@ -310,7 +338,7 @@ window.DanOS = (() => {
   function buildMenubar() {
     const mb = $('#menubar');
     mb.innerHTML = '';
-    const launchable = order.filter((id) => apps[id].dock || apps[id].desktop);
+    const launchable = order.filter((id) => !apps[id].secret && (apps[id].dock || apps[id].desktop));
     const menus = [
       {
         label: Sprites.img('logo', 1, ''), aria: 'DanOSaur menu', cls: 'menu-logo',
@@ -320,6 +348,7 @@ window.DanOS = (() => {
           ['Screen Saver', () => setTimeout(() => window.Screensaver?.start(), 300)],
           ['Restart…', () => boot()],
           ['Shut Down…', shutdown],
+          ['Log Out Dan…', logOutDan, null, 'menu-dan-logout'],
         ],
       },
       {
@@ -358,9 +387,9 @@ window.DanOS = (() => {
       const list = h('div', { class: 'menu-list', role: 'menu' });
       for (const it of def.items) {
         if (it === '-') { list.append(h('hr')); continue; }
-        const [label, fn, key] = it;
+        const [label, fn, key, id] = it;
         list.append(h('button', {
-          role: 'menuitem',
+          role: 'menuitem', id: id || null, hidden: id === 'menu-dan-logout' && !dan,
           onclick: () => { closeMenus(); fn(); },
         }, h('span', {}, label), key ? h('kbd', {}, key) : null));
       }
@@ -542,7 +571,11 @@ window.DanOS = (() => {
     await login();
   }
 
-  function login() {
+  // The login screen. Holding ⌘⇧ (Ctrl+Shift on a PC) turns "Log in as Guest" into
+  // "Log in as Dan" until the keys come up, like Option in a Mac menu; on a phone, a long
+  // press on the name does it. auto === 'dan' plays Dan's login on its own, for the way
+  // back from Cloudflare Access's login page.
+  function login(auto) {
     return new Promise((resolve) => {
       const b = $('#boot');
       b.innerHTML = '';
@@ -550,35 +583,99 @@ window.DanOS = (() => {
       const pc = h('canvas', { class: 'px login-portrait', width: 40, height: 40 });
       pixelPortrait(pc, 40);
       const face = enhanceable(pc);
+      const GUEST = 'Log in as Guest  ⏎', DAN = 'Log in as Dan 🔒  ⏎';
+      const GUEST_HINT = 'No password needed. Dan already approved your MFA push.', DAN_HINT = 'MFA required. The real kind.';
       const status = h('ul', { class: 'login-status', 'aria-live': 'polite' });
-      const btn = h('button', { class: 'btn primary big' }, 'Log in as Guest  ⏎');
+      const btn = h('button', { class: 'btn primary big' }, GUEST);
+      const name = h('h1', {}, 'Dan Berman');
+      const hint = h('p', { class: 'hint' }, GUEST_HINT);
       const panel = h('div', { class: 'login' },
         face,
-        h('h1', {}, 'Dan Berman'),
+        name,
         h('p', { class: 'muted' }, 'IT leader · musician · photographer · space nerd'),
         btn,
         status,
-        h('p', { class: 'hint' }, 'No password needed. Dan already approved your MFA push.'),
+        hint,
       );
       b.append(panel);
       btn.focus();
       // After a mouse or touch click on the photo, Enter should still log in.
       face.addEventListener('click', (e) => { if (e.detail > 0) btn.focus(); });
-      btn.addEventListener('click', async () => {
-        btn.disabled = true;
-        if (state.sound) Music.chime();
-        for (const line of ['Verifying device trust… ✓', 'MFA push approved ✓', 'Loading desktop…']) {
+
+      let asDan = false, latched = false;
+      const show = (on) => {
+        if (on === asDan) return;
+        asDan = on;
+        btn.textContent = on ? DAN : GUEST;
+        hint.textContent = on ? DAN_HINT : GUEST_HINT;
+        btn.classList.toggle('dan', on);
+      };
+      const chord = (e) => e.shiftKey && (e.metaKey || e.ctrlKey);
+      const onKey = (e) => { if (!latched) show(chord(e)); };
+      // Switching apps (or ⌘⇧4 for a screenshot) hides the key-up, so reset on blur.
+      const onBlur = () => { if (!latched) show(false); };
+      addEventListener('keydown', onKey, true);
+      addEventListener('keyup', onKey, true);
+      addEventListener('blur', onBlur);
+      let press;
+      name.addEventListener('pointerdown', () => {
+        press = setTimeout(() => { latched = true; show(true); navigator.vibrate?.(30); }, 700);
+      });
+      for (const t of ['pointerup', 'pointerleave', 'pointercancel']) name.addEventListener(t, () => clearTimeout(press));
+      name.addEventListener('contextmenu', (e) => e.preventDefault());
+
+      const say = async (lines) => {
+        for (const line of lines) {
           status.append(h('li', {}, line));
           await wait(reduced() ? 50 : 320);
         }
+      };
+      const finish = async (lines, isDan) => {
+        removeEventListener('keydown', onKey, true);
+        removeEventListener('keyup', onKey, true);
+        removeEventListener('blur', onBlur);
+        await say(lines);
         b.classList.add('fade');
         await wait(reduced() ? 0 : 350);
         b.hidden = true;
         session.set('danos.booted', '1');
-        openDefaults();
+        setDan(isDan);
+        if (isDan) { openedBy = 'auto'; open('activity'); openedBy = 'click'; } else openDefaults();
         resolve();
+      };
+      const DAN_LINES = ['MFA push approved ✓ (actually)', 'Welcome back, Dan.'];
+
+      if (auto === 'dan') {
+        show(true);
+        btn.disabled = true;
+        finish(['Verifying device trust… ✓ (for real this time)', ...DAN_LINES], true);
+        return;
+      }
+      btn.addEventListener('click', async (e) => {
+        // A keyboard "click" (Enter) carries no keys, so it goes by what the button shows.
+        const wantsDan = latched || (e.detail === 0 ? asDan : chord(e));
+        btn.disabled = true;
+        if (state.sound) Music.chime();
+        if (!wantsDan) return finish(['Verifying device trust… ✓', 'MFA push approved ✓', 'Loading desktop…'], false);
+        latched = true;
+        show(true);
+        await say(['Verifying device trust… ✓ (for real this time)']);
+        if (await checkDan()) return finish(DAN_LINES, true); // still logged in with Access
+        status.append(h('li', {}, 'Sending MFA push…'));
+        location.href = '/admin/login';
       }, { once: true });
     });
+  }
+
+  // Back from Cloudflare Access's login page (functions/admin/login.js sends Dan to /#dan).
+  async function welcomeDan() {
+    history.replaceState(null, '', location.pathname + location.search);
+    if (!(await checkDan())) return boot();
+    const b = $('#boot');
+    b.hidden = false;
+    await fontsReady(1200);
+    if (state.sound) Music.chime();
+    await login('dan');
   }
 
   function shutdown() {
@@ -1444,7 +1541,10 @@ window.DanOS = (() => {
 
     const params = new URLSearchParams(location.search);
     const hashApp = ({ dinorun: 'blaster' })[location.hash.slice(1)] || location.hash.slice(1); // old link
-    if (apps[hashApp]) {
+    const backAsDan = location.hash === '#dan';
+    if (backAsDan) {
+      welcomeDan();
+    } else if (apps[hashApp] && !apps[hashApp].secret) {
       $('#boot').hidden = true;
       openedBy = 'link'; // a shared link like danosaur.com/#resume (or /work)
       open(hashApp);
@@ -1455,10 +1555,13 @@ window.DanOS = (() => {
     } else {
       boot();
     }
+    // Still logged in as Dan from earlier in this visit (after a reload, say)?
+    if (!backAsDan && session.get('danos.as') === 'dan') checkDan().then((ok) => setDan(ok));
   }
 
   return {
     h, brand, socials, register, open, close, focus, dialog, pixelPortrait, isMobile, store, state, start, restart: boot,
+    get dan() { return dan; },
     get activeId() { return activeId; },
     get wins() { return wins; },
     get apps() { return apps; },
